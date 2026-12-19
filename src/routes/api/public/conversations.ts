@@ -19,23 +19,48 @@ export const Route = createFileRoute("/api/public/conversations")({
         name: "listConversations",
         output: z.object({ conversations: z.array(Conversation) }),
         handler: async ({ supabase }) => {
-          const { data, error } = await supabase.from("conversation_threads").select(fields).order("updated_at", { ascending: false }).limit(100);
+          const { data, error } = await supabase
+            .from("conversation_threads")
+            .select(fields)
+            .order("updated_at", { ascending: false })
+            .limit(100);
           if (error) throw error;
-          return { conversations: data.map((row) => ({ id: row.id, title: row.title, projectId: row.project_id, createdAt: row.created_at, updatedAt: row.updated_at })) };
+          return {
+            conversations: data.map((row) => ({
+              id: row.id,
+              title: row.title,
+              projectId: row.project_id,
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+            })),
+          };
         },
       }),
       apiPost({
         name: "createConversation",
-        input: z.object({ title: z.string().trim().min(1).max(160).optional(), projectId: z.uuid().nullable().optional() }),
+        input: z.object({
+          title: z.string().trim().min(1).max(160).optional(),
+          projectId: z.uuid().nullable().optional(),
+        }),
         output: Conversation,
         handler: async ({ input, userId, supabase }) => {
-          const { data, error } = await supabase.from("conversation_threads").insert({
-            user_id: userId,
-            title: input.title ?? "New conversation",
-            ...(input.projectId === undefined ? {} : { project_id: input.projectId }),
-          }).select(fields).single();
+          const { data, error } = await supabase
+            .from("conversation_threads")
+            .insert({
+              user_id: userId,
+              title: input.title ?? "New conversation",
+              ...(input.projectId === undefined ? {} : { project_id: input.projectId }),
+            })
+            .select(fields)
+            .single();
           if (error) throw error;
-          return { id: data.id, title: data.title, projectId: data.project_id, createdAt: data.created_at, updatedAt: data.updated_at };
+          return {
+            id: data.id,
+            title: data.title,
+            projectId: data.project_id,
+            createdAt: data.created_at,
+            updatedAt: data.updated_at,
+          };
         },
       }),
     ),

@@ -10,6 +10,7 @@ export function reminderDays(dueDate: string, durationDays: number): string[] {
   if (Number.isNaN(due)) return [];
   const lead = Math.max(0, Math.ceil(durationDays));
   const days: string[] = [];
-  for (let offset = lead; offset >= 0; offset--) days.push(new Date(due - offset * DAY_MS).toISOString().slice(0, 10));
+  for (let offset = lead; offset >= 0; offset--)
+    days.push(new Date(due - offset * DAY_MS).toISOString().slice(0, 10));
   return days;
 }

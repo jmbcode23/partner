@@ -8,13 +8,21 @@ export const Route = createFileRoute("/_authenticated/capture")({
   pendingComponent: RoutePending,
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
-  head: () => ({ meta: [
-    { title: "Capture a note · Partner" },
-    { name: "description", content: "Turn meeting notes and transcripts into a clear summary and owned next steps." },
-    { property: "og:title", content: "Capture a note · Partner" },
-    { property: "og:description", content: "Turn meeting notes and transcripts into a clear summary and owned next steps." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "Capture a note · Partner" },
+      {
+        name: "description",
+        content: "Turn meeting notes and transcripts into a clear summary and owned next steps.",
+      },
+      { property: "og:title", content: "Capture a note · Partner" },
+      {
+        property: "og:description",
+        content: "Turn meeting notes and transcripts into a clear summary and owned next steps.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: CaptureScreen,
 });

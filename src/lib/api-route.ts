@@ -31,7 +31,9 @@ export interface ApiOperation<
   output: O;
   // Callable without sign-in; userId is then null when the caller sent no token.
   public?: P;
-  handler: (ctx: ApiContext<z.output<I>, P extends true ? string | null : string>) => Promise<z.input<O>> | z.input<O>;
+  handler: (
+    ctx: ApiContext<z.output<I>, P extends true ? string | null : string>,
+  ) => Promise<z.input<O>> | z.input<O>;
 }
 
 // An older schema of one operation, kept for installed builds that send an older API-Version.
@@ -83,7 +85,10 @@ export interface ApiOperationEntry {
   previous?: (ApiPreviousSchema | ApiRetiredSchema)[];
 }
 
-export interface ApiVersionedEntry<I extends z.ZodType, O extends z.ZodType> extends ApiOperationEntry {
+export interface ApiVersionedEntry<
+  I extends z.ZodType,
+  O extends z.ZodType,
+> extends ApiOperationEntry {
   // Declares the schema one step older than the last one declared. A retired entry is the oldest and ends the chain.
   withPrevious(retired: ApiRetiredSchema): ApiOperationEntry;
   withPrevious<PI extends z.ZodType = I, PO extends z.ZodType = O>(
@@ -136,17 +141,21 @@ function checkPrevious(
   const fail = (problem: string): never => {
     throw new Error(`${operation.name}: withPrevious ${problem}`);
   };
-  if (!Number.isInteger(older.until) || older.until < 1) fail("needs until as a whole number of 1 or more");
+  if (!Number.isInteger(older.until) || older.until < 1)
+    fail("needs until as a whole number of 1 or more");
   const newer = previous[previous.length - 1];
   if (newer && older.until >= newer.until)
     fail(`until ${older.until} must be below ${newer.until}, the entry before it`);
   if (isRetired(older)) return;
   if (!older.input !== !older.up) fail(`until ${older.until} needs input and up together`);
   if (!older.output !== !older.down) fail(`until ${older.until} needs output and down together`);
-  if (!older.input && !older.output) fail(`until ${older.until} declares neither an input nor an output`);
+  if (!older.input && !older.output)
+    fail(`until ${older.until} declares neither an input nor an output`);
 }
 
-function versioned<I extends z.ZodType, O extends z.ZodType>(entry: ApiOperationEntry): ApiVersionedEntry<I, O> {
+function versioned<I extends z.ZodType, O extends z.ZodType>(
+  entry: ApiOperationEntry,
+): ApiVersionedEntry<I, O> {
   const withPrevious = (older: ApiPreviousSchema | ApiRetiredSchema): ApiOperationEntry => {
     checkPrevious(entry, older);
     const next = { ...entry, previous: [...(entry.previous ?? []), older] };
@@ -156,9 +165,14 @@ function versioned<I extends z.ZodType, O extends z.ZodType>(entry: ApiOperation
 }
 
 function define(method: ApiMethod) {
-  return <I extends z.ZodType = NoInput, O extends z.ZodType = z.ZodType, P extends boolean = false>(
+  return <
+    I extends z.ZodType = NoInput,
+    O extends z.ZodType = z.ZodType,
+    P extends boolean = false,
+  >(
     operation: ApiOperation<I, O, P>,
-  ): ApiVersionedEntry<I, O> => versioned({ method, operation: operation as unknown as ApiOperation });
+  ): ApiVersionedEntry<I, O> =>
+    versioned({ method, operation: operation as unknown as ApiOperation });
 }
 
 export const apiGet = define("GET");
@@ -167,7 +181,8 @@ export const apiPut = define("PUT");
 export const apiPatch = define("PATCH");
 export const apiDelete = define("DELETE");
 
-const ALLOWED_HEADERS = "Content-Type, Authorization, API-Version, App-Version, App-Platform, App-Env";
+const ALLOWED_HEADERS =
+  "Content-Type, Authorization, API-Version, App-Version, App-Platform, App-Env";
 const MAX_BODY_BYTES = 1 << 20;
 
 function corsHeaders(methods: string): Record<string, string> {
@@ -180,7 +195,8 @@ function corsHeaders(methods: string): Record<string, string> {
 
 // A chunked body carries no Content-Length, so the header check alone would not cap it.
 async function readBody(request: Request): Promise<string> {
-  if (Number(request.headers.get("Content-Length")) > MAX_BODY_BYTES) throw apiError(413, "Request body too large");
+  if (Number(request.headers.get("Content-Length")) > MAX_BODY_BYTES)
+    throw apiError(413, "Request body too large");
   if (!request.body) return "";
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -236,12 +252,20 @@ function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
 }
 
-function createSupabaseFetch(supabaseKey: string, getAccessToken: () => Promise<string | null>): typeof fetch {
+function createSupabaseFetch(
+  supabaseKey: string,
+  getAccessToken: () => Promise<string | null>,
+): typeof fetch {
   return async (input, init) => {
-    const headers = new Headers(typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined);
+    const headers = new Headers(
+      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+    );
     if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     // New Supabase API keys are opaque strings, not bearer JWTs.
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get("Authorization") === `Bearer ${supabaseKey}`) {
+    if (
+      isNewSupabaseApiKey(supabaseKey) &&
+      headers.get("Authorization") === `Bearer ${supabaseKey}`
+    ) {
       headers.delete("Authorization");
     }
     const token = await getAccessToken();
@@ -251,11 +275,15 @@ function createSupabaseFetch(supabaseKey: string, getAccessToken: () => Promise<
   };
 }
 
-function createApiDatabaseClient(getAccessToken: () => Promise<string | null>): SupabaseClient<Database> {
+function createApiDatabaseClient(
+  getAccessToken: () => Promise<string | null>,
+): SupabaseClient<Database> {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key)
-    throw new Error("Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY. Connect Supabase in Lovable Cloud.");
+    throw new Error(
+      "Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY. Connect Supabase in Lovable Cloud.",
+    );
   return createClient<Database>(url, key, {
     global: {
       fetch: createSupabaseFetch(key, getAccessToken),
@@ -287,7 +315,10 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
     };
     try {
       // Sign-in is checked before the version, so a dropped version answers 401 to a caller without one.
-      const { userId, getDataAccessToken } = await authenticateApiRequest(request, operation.public);
+      const { userId, getDataAccessToken } = await authenticateApiRequest(
+        request,
+        operation.public,
+      );
       const version = callerApiVersion(request);
       if (retired && version <= retired.until) return json({ error: "Update required" }, 426);
       // The oldest entry that still covers the caller's version; -1 is the current schema.
@@ -312,18 +343,27 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
         if (!takesNone) raw = {};
       }
       const parsedInput = inputSchema.safeParse(raw);
-      if (!parsedInput.success) return json({ error: "Invalid input", issues: parsedInput.error.issues }, 400);
+      if (!parsedInput.success)
+        return json({ error: "Invalid input", issues: parsedInput.error.issues }, 400);
       let input: unknown = parsedInput.data;
       for (let i = picked; i >= 0; i--) {
         const up = older[i]?.up;
         if (!up) continue;
         const newer = (inputs[i - 1] ?? currentInput).safeParse(up(input));
         if (!newer.success)
-          return mismatch(`input translated up from API-Version ${older[i]?.until}`, newer.error.issues);
+          return mismatch(
+            `input translated up from API-Version ${older[i]?.until}`,
+            newer.error.issues,
+          );
         input = newer.data;
       }
 
-      const result = await operation.handler({ input, supabase, userId: userId as string, request });
+      const result = await operation.handler({
+        input,
+        supabase,
+        userId: userId as string,
+        request,
+      });
       // Stripping through the output schema keeps undeclared columns off the wire.
       const parsedOutput = operation.output.safeParse(result);
       if (!parsedOutput.success) return mismatch("output", parsedOutput.error.issues);
@@ -333,13 +373,17 @@ function respond(entry: ApiOperationEntry, cors: Record<string, string>) {
         if (!previous?.down) continue;
         const translated = previous.output.safeParse(previous.down(output));
         if (!translated.success)
-          return mismatch(`output translated down to API-Version ${previous.until}`, translated.error.issues);
+          return mismatch(
+            `output translated down to API-Version ${previous.until}`,
+            translated.error.issues,
+          );
         output = translated.data;
       }
       return json(output ?? null);
     } catch (error) {
       if (error instanceof ApiAuthError) return json({ error: error.message }, 401);
-      if (error instanceof ApiRouteError && error.status < 500) return json({ error: error.message }, error.status);
+      if (error instanceof ApiRouteError && error.status < 500)
+        return json({ error: error.message }, error.status);
       const answer = supabaseErrorAnswer(error);
       if (answer) {
         console.warn(`[api] ${operation.name}: ${answer.message}`, error);

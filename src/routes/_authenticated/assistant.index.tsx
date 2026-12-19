@@ -8,13 +8,21 @@ export const Route = createFileRoute("/_authenticated/assistant/")({
   pendingComponent: RoutePending,
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
-  head: () => ({ meta: [
-    { title: "Ask Partner · Your conversations" },
-    { name: "description", content: "Ask questions about past notes, set priorities, and plan your day." },
-    { property: "og:title", content: "Ask Partner · Your conversations" },
-    { property: "og:description", content: "Ask questions about past notes, set priorities, and plan your day." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "Ask Partner · Your conversations" },
+      {
+        name: "description",
+        content: "Ask questions about past notes, set priorities, and plan your day.",
+      },
+      { property: "og:title", content: "Ask Partner · Your conversations" },
+      {
+        property: "og:description",
+        content: "Ask questions about past notes, set priorities, and plan your day.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: ConversationList,
 });

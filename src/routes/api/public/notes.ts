@@ -3,10 +3,21 @@ import { z } from "zod/v4";
 
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 
-const Note = z.object({ id: z.uuid(), projectId: z.uuid(), title: z.string(), rawText: z.string(), summary: z.string(), createdAt: z.iso.datetime({ offset: true }) });
+const Note = z.object({
+  id: z.uuid(),
+  projectId: z.uuid(),
+  title: z.string(),
+  rawText: z.string(),
+  summary: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
 const ActionDraft = z.object({
-  title: z.string().trim().min(1).max(240), detail: z.string().max(1000), owner: z.string().trim().min(1).max(120),
-  dueAt: z.iso.datetime({ offset: true }), durationDays: z.number().positive().max(365), priority: z.number().int().min(1).max(3),
+  title: z.string().trim().min(1).max(240),
+  detail: z.string().max(1000),
+  owner: z.string().trim().min(1).max(120),
+  dueAt: z.iso.datetime({ offset: true }),
+  durationDays: z.number().positive().max(365),
+  priority: z.number().int().min(1).max(3),
   sourceExcerpt: z.string().max(500),
 });
 
@@ -18,21 +29,51 @@ export const Route = createFileRoute("/api/public/notes")({
         input: z.object({ projectId: z.uuid().optional() }),
         output: z.object({ notes: z.array(Note) }),
         handler: async ({ input, supabase }) => {
-          let query = supabase.from("notes").select("id, project_id, title, raw_text, summary, created_at").order("created_at", { ascending: false }).limit(200);
+          let query = supabase
+            .from("notes")
+            .select("id, project_id, title, raw_text, summary, created_at")
+            .order("created_at", { ascending: false })
+            .limit(200);
           if (input.projectId) query = query.eq("project_id", input.projectId);
           const { data, error } = await query;
           if (error) throw error;
-          return { notes: data.map((row) => ({ id: row.id, projectId: row.project_id, title: row.title, rawText: row.raw_text, summary: row.summary, createdAt: row.created_at })) };
+          return {
+            notes: data.map((row) => ({
+              id: row.id,
+              projectId: row.project_id,
+              title: row.title,
+              rawText: row.raw_text,
+              summary: row.summary,
+              createdAt: row.created_at,
+            })),
+          };
         },
       }),
       apiPost({
         name: "saveNoteWithActions",
-        input: z.object({ projectId: z.uuid(), title: z.string().trim().min(1).max(120), rawText: z.string().trim().min(1).max(30000), summary: z.string().trim().min(1).max(2000), actions: z.array(ActionDraft).max(40) }),
+        input: z.object({
+          projectId: z.uuid(),
+          title: z.string().trim().min(1).max(120),
+          rawText: z.string().trim().min(1).max(30000),
+          summary: z.string().trim().min(1).max(2000),
+          actions: z.array(ActionDraft).max(40),
+        }),
         output: z.object({ noteId: z.uuid() }),
         handler: async ({ input, supabase }) => {
           const { data, error } = await supabase.rpc("save_note_with_actions", {
-            p_project_id: input.projectId, p_title: input.title, p_raw_text: input.rawText, p_summary: input.summary,
-            p_actions: input.actions.map((action) => ({ title: action.title, detail: action.detail, owner: action.owner, due_at: action.dueAt, duration_days: action.durationDays, priority: action.priority, source_excerpt: action.sourceExcerpt })),
+            p_project_id: input.projectId,
+            p_title: input.title,
+            p_raw_text: input.rawText,
+            p_summary: input.summary,
+            p_actions: input.actions.map((action) => ({
+              title: action.title,
+              detail: action.detail,
+              owner: action.owner,
+              due_at: action.dueAt,
+              duration_days: action.durationDays,
+              priority: action.priority,
+              source_excerpt: action.sourceExcerpt,
+            })),
           });
           if (error) throw error;
           const first = data[0];

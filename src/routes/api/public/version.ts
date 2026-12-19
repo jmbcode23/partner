@@ -8,10 +8,13 @@ const API_VERSION = "1";
 // for every platform, "ios" and "android" for one. Vite resolves the glob at build time, so a project without
 // the file builds with no minimum. Only the numeric version parts compare, never the build number.
 type PlatformFloor = { min?: unknown; updateAvailable?: unknown };
-const floorFiles = import.meta.glob<Record<string, PlatformFloor>>("../../../lib/lovable-api-floor.json", {
-  eager: true,
-  import: "default",
-});
+const floorFiles = import.meta.glob<Record<string, PlatformFloor>>(
+  "../../../lib/lovable-api-floor.json",
+  {
+    eager: true,
+    import: "default",
+  },
+);
 const FLOORS: Record<string, PlatformFloor> = Object.values(floorFiles)[0] ?? {};
 const NO_MINIMUM = "0.0.0";
 
@@ -20,7 +23,8 @@ const NO_MINIMUM = "0.0.0";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, API-Version, App-Version, App-Platform, App-Env",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, API-Version, App-Version, App-Platform, App-Env",
 };
 
 // One to three dot-separated integers, missing parts as 0; a build (+7) or prerelease (-beta) suffix
@@ -57,7 +61,11 @@ type Decision = { allowed: boolean; updateAvailable: boolean; minimumAppVersion:
 
 // Only the minimum app version blocks: API-Version never does, and a build whose App-Version has no order is exempt.
 function decide(request: Request): Decision {
-  const decision: Decision = { allowed: true, updateAvailable: false, minimumAppVersion: NO_MINIMUM };
+  const decision: Decision = {
+    allowed: true,
+    updateAvailable: false,
+    minimumAppVersion: NO_MINIMUM,
+  };
   const appVersion = parseVersion(request.headers.get("App-Version"));
   if (!appVersion) return decision;
   const platform = request.headers.get("App-Platform")?.trim().toLowerCase();
@@ -79,9 +87,16 @@ export const Route = createFileRoute("/api/public/version")({
       GET: async ({ request }) => {
         const decision = decide(request);
         return decision.allowed
-          ? Response.json({ allowed: true, updateAvailable: decision.updateAvailable }, { headers: corsHeaders })
+          ? Response.json(
+              { allowed: true, updateAvailable: decision.updateAvailable },
+              { headers: corsHeaders },
+            )
           : Response.json(
-              { allowed: false, minimumAppVersion: decision.minimumAppVersion, apiVersion: API_VERSION },
+              {
+                allowed: false,
+                minimumAppVersion: decision.minimumAppVersion,
+                apiVersion: API_VERSION,
+              },
               { status: 426, headers: corsHeaders },
             );
       },

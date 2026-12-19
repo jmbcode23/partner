@@ -10,22 +10,29 @@ interface ApiAuthBinding {
   authenticateApiRequest(request: Request, allowAnonymous: boolean): Promise<ApiAuthContext | null>;
 }
 
-const authSetups = import.meta.glob<{ AUTH_SETUP: string }>("/src/integrations/auth/setup.ts", { eager: true });
+const authSetups = import.meta.glob<{ AUTH_SETUP: string }>("/src/integrations/auth/setup.ts", {
+  eager: true,
+});
 const apiAuthModules = import.meta.glob<ApiAuthBinding>([
   "/src/lib/lovable-auth-api.server.ts",
   "/src/lib/supabase-auth-api.server.ts",
 ]);
 
-export async function authenticateApiRequest(request: Request, allowAnonymous = false): Promise<ApiAuthContext> {
+export async function authenticateApiRequest(
+  request: Request,
+  allowAnonymous = false,
+): Promise<ApiAuthContext> {
   const setup = authSetups["/src/integrations/auth/setup.ts"];
   const hasLovableBinding = Boolean(apiAuthModules["/src/lib/lovable-auth-api.server.ts"]);
   let path = "/src/lib/supabase-auth-api.server.ts";
   if (setup || hasLovableBinding) {
-    if (setup?.AUTH_SETUP !== "lovable-auth") throw new Error("Unsupported or missing generated auth setup");
+    if (setup?.AUTH_SETUP !== "lovable-auth")
+      throw new Error("Unsupported or missing generated auth setup");
     path = "/src/lib/lovable-auth-api.server.ts";
   }
   const loadBinding: (() => Promise<ApiAuthBinding>) | undefined = apiAuthModules[path];
-  if (!loadBinding) throw new Error(`Missing ${path}. Run the project's Expo auth skill after expo-backend-api.`);
+  if (!loadBinding)
+    throw new Error(`Missing ${path}. Run the project's Expo auth skill after expo-backend-api.`);
   const binding = await loadBinding();
   const identity = await binding.authenticateApiRequest(request, allowAnonymous);
   if (!identity) throw new ApiAuthError("Sign-in required");
