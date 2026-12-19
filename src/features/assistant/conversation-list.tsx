@@ -41,7 +41,7 @@ export function ConversationList() {
       <section>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">A thinking partner</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">Ask Momentum</h1><p className="mt-3 max-w-xl text-[15px] leading-7 text-muted-foreground">Ask about your past notes, decide what deserves attention, or shape a plan for today.</p></div>
+          <div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">Ask Partner</h1><p className="mt-3 max-w-xl text-[15px] leading-7 text-muted-foreground">Ask about your past notes, decide what deserves attention, or shape a plan for today.</p></div>
           <Button type="button" disabled={creating} onClick={() => { void createConversation(); }} className="min-h-11 rounded-control px-4"><Plus className="mr-2 size-4" />{creating ? "Starting…" : "New conversation"}</Button>
         </div>
       </section>

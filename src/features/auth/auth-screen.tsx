@@ -102,7 +102,7 @@ export function AuthScreen() {
       <div aria-hidden="true" className="pointer-events-none absolute -left-36 top-[-8rem] h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
       <div className="relative w-full max-w-md">
         <Link to="/" className="mb-12 inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="font-display text-2xl tracking-tight text-foreground">Momentum</span>
+          <span className="font-display text-2xl tracking-tight text-foreground">Partner</span>
         </Link>
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">A clearer next step</p>

@@ -19,7 +19,7 @@ export async function enableWebPush(): Promise<PushResult> {
   const config = { apiKey, projectId, appId, messagingSenderId };
   const query = new URLSearchParams(config).toString();
   const serviceWorkerRegistration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`);
-  const app = getApps().find((item) => item.name === "momentum-push") ?? initializeApp(config, "momentum-push");
+  const app = getApps().find((item) => item.name === "partner-push") ?? initializeApp(config, "partner-push");
   const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration });
   if (!token) return "denied";
   await appApi<{ saved: true }>("/api/public/push-tokens", "POST", { token, platform: "web" });

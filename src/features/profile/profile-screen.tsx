@@ -100,7 +100,7 @@ export function ProfileScreen() {
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Get a morning reminder on the due date and daily nudges during the time estimated for the work.</p>
         <Button type="button" variant="outline" disabled={pushBusy} onClick={() => { void requestPush(); }} className="mt-4 min-h-11 rounded-control">{pushResult === "registered" ? <Check className="mr-2 size-4" /> : <Bell className="mr-2 size-4" />}{pushBusy ? "Checking…" : pushResult === "registered" ? "Notifications on" : "Turn on push notifications"}</Button>
         {pushResult !== "idle" && <p role="status" className="mt-3 text-sm text-muted-foreground">{pushCopy[pushResult]}</p>}
-        <p className="mt-3 text-xs leading-5 text-muted-foreground">On iPhone, add Momentum to your Home Screen first. Then open it there to allow notifications.</p>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">On iPhone, add Partner to your Home Screen first. Then open it there to allow notifications.</p>
       </section>
       <section className="border-b border-border py-6">
         <h2 className="font-display text-2xl">Sign out</h2>

@@ -4,18 +4,18 @@ import type { ReactNode } from "react";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const title = pathname.includes("/actions") ? "Your actions" : pathname.includes("/projects") ? "Projects" : pathname.includes("/assistant/") ? "Ask Momentum" : pathname.includes("/assistant") ? "Past conversations" : pathname.includes("/profile") ? "Your account" : "Capture a note";
+  const title = pathname.includes("/actions") ? "Your actions" : pathname.includes("/projects") ? "Projects" : pathname.includes("/assistant/") ? "Ask Partner" : pathname.includes("/assistant") ? "Past conversations" : pathname.includes("/profile") ? "Your account" : "Capture a note";
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex max-w-4xl items-center justify-between px-5 pt-[max(env(safe-area-inset-top),18px)] sm:px-8">
-        <Link to="/capture" className="flex items-baseline gap-3" aria-label="Momentum capture">
-          <span className="font-display text-2xl tracking-tight">Momentum</span>
+        <Link to="/capture" className="flex items-baseline gap-3" aria-label="Partner capture">
+          <span className="font-display text-2xl tracking-tight">Partner</span>
           <span className="hidden text-xs text-muted-foreground sm:inline">{title}</span>
         </Link>
         <div className="flex items-center gap-1">
           <Link to="/projects" aria-label="Projects" title="Projects" className="grid min-h-11 min-w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><FolderKanban className="size-4" /></Link>
-          <Link to="/assistant" aria-label="Ask Momentum" title="Ask Momentum" className="grid min-h-11 min-w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><MessageCircleQuestion className="size-4" /></Link>
+          <Link to="/assistant" aria-label="Ask Partner" title="Ask Partner" className="grid min-h-11 min-w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><MessageCircleQuestion className="size-4" /></Link>
           <Link to="/profile" aria-label="Your account" title="Your account" className="grid min-h-11 min-w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><UserRound className="size-4" /></Link>
         </div>
       </header>

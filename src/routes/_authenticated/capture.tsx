@@ -9,9 +9,9 @@ export const Route = createFileRoute("/_authenticated/capture")({
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
   head: () => ({ meta: [
-    { title: "Capture a note · Momentum" },
+    { title: "Capture a note · Partner" },
     { name: "description", content: "Turn meeting notes and transcripts into a clear summary and owned next steps." },
-    { property: "og:title", content: "Capture a note · Momentum" },
+    { property: "og:title", content: "Capture a note · Partner" },
     { property: "og:description", content: "Turn meeting notes and transcripts into a clear summary and owned next steps." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

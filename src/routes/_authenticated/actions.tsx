@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/actions")({
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
   head: () => ({ meta: [
-    { title: "Your actions · Momentum" },
+    { title: "Your actions · Partner" },
     { name: "description", content: "See what is due, overdue, and done across your projects." },
-    { property: "og:title", content: "Your actions · Momentum" },
+    { property: "og:title", content: "Your actions · Partner" },
     { property: "og:description", content: "See what is due, overdue, and done across your projects." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
