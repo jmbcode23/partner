@@ -7,8 +7,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { type ReactNode } from "react";
+import { SignInPrompt } from "./sign-in-prompt";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const title = pathname.includes("/actions")
     ? "Your actions"
@@ -21,11 +22,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           : pathname.includes("/profile")
             ? "Your account"
             : "Capture a note";
+  const onCapture = guest || pathname.includes("capture");
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex max-w-4xl items-center justify-between px-5 pt-[max(env(safe-area-inset-top),18px)] sm:px-8">
-        <Link to="/capture" className="flex items-baseline gap-3" aria-label="Partner capture">
+      {guest && <SignInPrompt />}
+      <header
+        className={`mx-auto flex max-w-4xl items-center justify-between px-5 sm:px-8 ${guest ? "pt-[calc(max(env(safe-area-inset-top),10px)+64px)]" : "pt-[max(env(safe-area-inset-top),18px)]"}`}
+      >
+        <Link
+          to={guest ? "/" : "/capture"}
+          className="flex items-baseline gap-3"
+          aria-label="Partner capture"
+        >
           <span className="font-display text-2xl tracking-tight">Partner</span>
           <span className="hidden text-xs text-muted-foreground sm:inline">{title}</span>
         </Link>
@@ -65,9 +74,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="glass-bar mx-auto flex max-w-sm items-center justify-around rounded-[22px] p-1.5">
           <Link
-            to="/capture"
-            aria-current={pathname.includes("capture") ? "page" : undefined}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[16px] px-4 text-sm font-medium transition-transform duration-200 active:scale-[0.98] ${pathname.includes("capture") ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            to={guest ? "/" : "/capture"}
+            aria-current={onCapture ? "page" : undefined}
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[16px] px-4 text-sm font-medium transition-transform duration-200 active:scale-[0.98] ${onCapture ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
           >
             <ClipboardPenLine className="size-4" />
             <span>Capture</span>

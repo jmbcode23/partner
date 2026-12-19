@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ArrowDownRight, FileText, Mic, MicOff, MoveUpRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { appApi } from "@/features/app/api";
 import { projectsQueryOptions } from "@/features/app/queries";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getMissingActionFields } from "./action-fields";
+import { clearNoteDraft, keepNoteDraft, readNoteDraft } from "./draft";
 
 type Project = {
   id: string;
@@ -73,9 +74,14 @@ function priorityNumber(priority: Priority): number {
 }
 
 export function CaptureScreen() {
-  const queryClient = useQueryClient();
   const { data: projectResult } = useSuspenseQuery(projectsQueryOptions());
-  const projects = projectResult.projects;
+  return <CaptureView projects={projectResult.projects} />;
+}
+
+/** The note screen. Visitors who are not signed in see it too, and are sent to sign in when they use it. */
+export function CaptureView({ projects, guest = false }: { projects: Project[]; guest?: boolean }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [text, setText] = useState("");
   const [projectId, setProjectId] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
@@ -91,6 +97,23 @@ export function CaptureScreen() {
   const streamRef = useRef<MediaStream | null>(null);
 
   const selectedProjectId = projectId || projects[0]?.id || "";
+  const canWrite = guest || projects.length > 0;
+
+  // A note typed before signing in is waiting here afterwards.
+  useEffect(() => {
+    const draft = readNoteDraft();
+    if (!draft) return;
+    setText((current) => current || draft);
+    if (!guest && canWrite) clearNoteDraft();
+  }, [guest, canWrite]);
+
+  function askToSignIn(reason: string) {
+    keepNoteDraft(text);
+    toast.message(reason, {
+      description: text.trim() ? "Your note will be waiting for you." : undefined,
+    });
+    void navigate({ to: "/auth" });
+  }
 
   function updateAction(index: number, patch: Partial<DraftAction>) {
     setActions((current) =>
@@ -99,6 +122,10 @@ export function CaptureScreen() {
   }
 
   async function analyzeNote() {
+    if (guest) {
+      askToSignIn("Sign in to find the next steps.");
+      return;
+    }
     if (!selectedProjectId) {
       toast.error("Create a project before saving a note.");
       return;
@@ -196,6 +223,10 @@ export function CaptureScreen() {
   }
 
   async function toggleRecording() {
+    if (guest) {
+      askToSignIn("Sign in to record a voice note.");
+      return;
+    }
     if (recording) {
       recorderRef.current?.stop();
       setRecording(false);
@@ -289,7 +320,7 @@ export function CaptureScreen() {
         </p>
       </section>
 
-      {projects.length === 0 ? (
+      {!canWrite ? (
         <section className="mt-10 border-t border-border pt-7">
           <h2 className="font-display text-2xl">Start with a project</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -303,7 +334,7 @@ export function CaptureScreen() {
         </section>
       ) : (
         <section className="mt-9">
-          <div className="flex items-center justify-between gap-4">
+          <div className={guest ? "hidden" : "flex items-center justify-between gap-4"}>
             <Label htmlFor="capture-project" className="text-sm text-muted-foreground">
               Save under
             </Label>

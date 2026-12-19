@@ -1,6 +1,6 @@
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/v4";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,10 +17,12 @@ const passwordRules = [
   { label: "One symbol", test: (value: string) => /[^A-Za-z0-9]/.test(value) },
 ];
 const emailSchema = z.email();
+const authRoute = getRouteApi("/auth");
 
 export function AuthScreen() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const search = authRoute.useSearch();
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(search.mode ?? "sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
