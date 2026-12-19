@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowDownRight, FileText, Mic, MicOff, MoveUpRight, Sparkles } from "lucide-react";
+import { ArrowUp, CircleNotch, Microphone, Paperclip, Stop } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Drawer,
   DrawerContent,
@@ -22,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { appApi } from "@/features/app/api";
+import { NEW_NOTE_EVENT, ShellTop } from "@/features/app/app-shell";
 import { projectsQueryOptions } from "@/features/app/queries";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getMissingActionFields } from "./action-fields";
@@ -95,6 +95,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
 
   const selectedProjectId = projectId || projects[0]?.id || "";
   const canWrite = guest || projects.length > 0;
@@ -106,6 +107,25 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     setText((current) => current || draft);
     if (!guest && canWrite) clearNoteDraft();
   }, [guest, canWrite]);
+
+  // The note box starts small and grows with what is typed.
+  useEffect(() => {
+    const box = noteRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text]);
+
+  // "New chat" in the sidebar starts an empty note.
+  useEffect(() => {
+    function startOver() {
+      setText("");
+      clearNoteDraft();
+      noteRef.current?.focus();
+    }
+    window.addEventListener(NEW_NOTE_EVENT, startOver);
+    return () => window.removeEventListener(NEW_NOTE_EVENT, startOver);
+  }, []);
 
   function askToSignIn(reason: string) {
     keepNoteDraft(text);
@@ -123,7 +143,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
 
   async function analyzeNote() {
     if (guest) {
-      askToSignIn("Sign in to find the next steps.");
+      askToSignIn("Sign in to turn this note into actions.");
       return;
     }
     if (!selectedProjectId) {
@@ -308,40 +328,16 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
 
   return (
     <>
-      <section className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          Make sense of it
-        </p>
-        <h1 className="mt-3 max-w-2xl font-display text-4xl leading-[1.08] tracking-tight sm:text-5xl">
-          A note in. A next step out.
-        </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted-foreground">
-          Paste the rough bits from a meeting, a voice transcript, or anywhere work gets discussed.
-        </p>
-      </section>
-
-      {!canWrite ? (
-        <section className="mt-10 border-t border-border pt-7">
-          <h2 className="font-display text-2xl">Start with a project</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Notes and action items stay grouped by project.
-          </p>
-          <Button asChild className="mt-5 h-12 rounded-control">
-            <Link to="/projects">
-              Create your first project <MoveUpRight className="ml-2 size-4" />
-            </Link>
-          </Button>
-        </section>
-      ) : (
-        <section className="mt-9">
-          <div className={guest ? "hidden" : "flex items-center justify-between gap-4"}>
-            <Label htmlFor="capture-project" className="text-sm text-muted-foreground">
+      {!guest && canWrite && (
+        <ShellTop>
+          <div className="flex min-w-0 items-center gap-2">
+            <Label htmlFor="capture-project" className="shrink-0 text-sm text-muted-foreground">
               Save under
             </Label>
             <Select value={selectedProjectId} onValueChange={setProjectId}>
               <SelectTrigger
                 id="capture-project"
-                className="h-11 w-[min(62%,260px)] rounded-control bg-card"
+                className="h-10 min-w-0 max-w-[220px] gap-2 rounded-full bg-card px-4 font-medium"
               >
                 <SelectValue placeholder="Choose a project" />
               </SelectTrigger>
@@ -354,18 +350,48 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
               </SelectContent>
             </Select>
           </div>
-          <div className="mt-4 overflow-hidden rounded-[24px] border border-border/70 bg-card shadow-[0_8px_30px_color-mix(in_oklch,var(--foreground)_5%,transparent)] focus-within:ring-2 focus-within:ring-primary/30">
-            <Textarea
-              value={text}
-              onChange={(event) => setText(event.currentTarget.value)}
-              placeholder="Paste your meeting notes here…"
-              aria-label="Meeting notes"
-              className="min-h-[270px] resize-y border-0 bg-transparent px-5 py-5 text-[16px] leading-7 shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0 sm:min-h-[320px]"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-                  <FileText className="size-4" /> Import text
+        </ShellTop>
+      )}
+
+      <div className="flex flex-1 flex-col justify-center pb-[10dvh] animate-in fade-in duration-500 motion-reduce:animate-none">
+        <h1 className="text-balance text-center font-display text-[2rem] leading-[1.15] tracking-tight sm:text-[2.6rem]">
+          What came out of the meeting?
+        </h1>
+
+        {!canWrite ? (
+          <div className="mt-6 text-center">
+            <p className="text-[15px] leading-7 text-muted-foreground">
+              Notes and their actions are kept by project, so start with one.
+            </p>
+            <Button asChild className="mt-5 h-11 rounded-full px-5">
+              <Link to="/projects">Create your first project</Link>
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="mt-7 rounded-[26px] border border-border bg-card shadow-[0_6px_24px_color-mix(in_oklch,var(--foreground)_6%,transparent)] transition-colors focus-within:border-ring">
+              <textarea
+                ref={noteRef}
+                rows={2}
+                value={text}
+                onChange={(event) => setText(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    void analyzeNote();
+                  }
+                }}
+                placeholder="Paste or type your notes…"
+                aria-label="Meeting notes"
+                className="block max-h-[46dvh] w-full resize-none overflow-y-auto bg-transparent px-5 pb-1 pt-4 text-base leading-7 outline-hidden placeholder:text-muted-foreground"
+              />
+              <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1">
+                <label
+                  title="Add a text file"
+                  className="grid size-11 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-within:ring-2 focus-within:ring-ring"
+                >
+                  <Paperclip className="size-5" />
+                  <span className="sr-only">Import text</span>
                   <input
                     type="file"
                     accept=".txt,.md,.text"
@@ -376,63 +402,58 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                     }}
                   />
                 </label>
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  onClick={toggleRecording}
+                  onClick={() => {
+                    void toggleRecording();
+                  }}
                   disabled={transcribing}
-                  className={`min-h-11 rounded-full px-3 ${recording ? "text-destructive" : "text-muted-foreground"}`}
+                  aria-label={recording ? "Finish recording" : "Speak"}
+                  title={recording ? "Finish recording" : "Speak your note"}
+                  className={`grid size-11 place-items-center rounded-full transition-colors disabled:opacity-50 ${recording ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
                 >
-                  {recording ? <MicOff className="mr-2 size-4" /> : <Mic className="mr-2 size-4" />}
-                  {recording ? "Finish recording" : transcribing ? "Transcribing…" : "Speak"}
-                </Button>
+                  {recording ? <Stop className="size-5" /> : <Microphone className="size-5" />}
+                </button>
+                <p
+                  role="status"
+                  className="min-w-0 flex-1 truncate px-1 text-sm text-muted-foreground"
+                >
+                  {recording
+                    ? "Listening…"
+                    : transcribing
+                      ? "Writing it down…"
+                      : analyzing
+                        ? "Reading your note…"
+                        : ""}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void analyzeNote();
+                  }}
+                  disabled={analyzing || transcribing || !text.trim()}
+                  aria-label="Get actions"
+                  title="Get actions"
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-200 active:scale-95 disabled:bg-secondary disabled:text-muted-foreground"
+                >
+                  {analyzing ? (
+                    <CircleNotch className="size-5 animate-spin" weight="bold" />
+                  ) : (
+                    <ArrowUp className="size-5" weight="bold" />
+                  )}
+                </button>
               </div>
-              <Button
-                onClick={analyzeNote}
-                disabled={analyzing || transcribing || !text.trim()}
-                className="min-h-11 rounded-control px-5"
-              >
-                {analyzing ? (
-                  <>
-                    <span className="mr-2 size-3 animate-pulse rounded-full bg-current" />
-                    Reading your note…
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 size-4" />
-                    Find the next steps <ArrowDownRight className="ml-1 size-4" />
-                  </>
-                )}
-              </Button>
             </div>
-          </div>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            We’ll keep your wording, then ask for any missing owner, due date, or time estimate.
-          </p>
-        </section>
-      )}
-
-      <section className="mt-12 grid gap-8 border-t border-border pt-7 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            After the meeting
-          </p>
-          <h2 className="mt-2 font-display text-2xl">Know what happens next.</h2>
-        </div>
-        <Link
-          to="/actions"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary"
-        >
-          See your action list <MoveUpRight className="size-4" />
-        </Link>
-      </section>
+            <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
+              Partner pulls out the actions and asks for any missing owner, due date or estimate.
+            </p>
+          </>
+        )}
+      </div>
 
       <Drawer open={reviewOpen} onOpenChange={setReviewOpen}>
         <DrawerContent className="mx-auto max-h-[88dvh] max-w-3xl rounded-t-[28px] border-border bg-background px-5 pb-[max(env(safe-area-inset-bottom),16px)] sm:px-8">
           <DrawerHeader className="mx-auto w-full max-w-2xl px-0 text-left">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Review before saving
-            </p>
             <DrawerTitle className="font-display text-3xl">The important parts</DrawerTitle>
             <DrawerDescription className="leading-6">
               Check the summary and fill in anything the note didn’t say. Every action needs an
@@ -448,9 +469,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
               className="mt-2 h-11 rounded-control"
             />
             <div className="mt-5 rounded-2xl bg-secondary/75 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Short summary
-              </p>
+              <p className="text-sm font-medium text-muted-foreground">Summary</p>
               <p className="mt-2 text-sm leading-6">{summary}</p>
             </div>
             <div className="mt-6 flex items-end justify-between gap-4">

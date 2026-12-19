@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Clock3, PencilLine, RotateCcw } from "lucide-react";
+import {
+  Check,
+  Clock as Clock3,
+  PencilSimple as PencilLine,
+  ArrowCounterClockwise as RotateCcw,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -155,9 +160,6 @@ export function ActionsScreen() {
   return (
     <>
       <section>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          The work in front of you
-        </p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <h1 className="font-display text-4xl tracking-tight sm:text-5xl">Your actions</h1>
           <p className="pb-1 text-sm text-muted-foreground">Ordered by what matters first</p>

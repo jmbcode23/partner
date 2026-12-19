@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, MessageCircle, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ChatCircle as MessageCircle,
+  Plus,
+  Trash as Trash2,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { appApi } from "@/features/app/api";
 import { conversationsQueryOptions, type ConversationRecord } from "@/features/app/queries";
@@ -50,9 +55,6 @@ export function ConversationList() {
   return (
     <>
       <section>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          A thinking partner
-        </p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-4xl tracking-tight sm:text-5xl">Ask Partner</h1>

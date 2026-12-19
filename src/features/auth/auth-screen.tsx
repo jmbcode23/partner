@@ -115,9 +115,6 @@ export function AuthScreen() {
           <span className="font-display text-2xl tracking-tight text-foreground">Partner</span>
         </Link>
         <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-            A clearer next step
-          </p>
           <h1 className="mt-3 font-display text-4xl tracking-tight">Your notes, moving forward.</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             Keep the important details and the work that follows, together.

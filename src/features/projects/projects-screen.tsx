@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarDays, FolderPlus, Trash2 } from "lucide-react";
+import { CalendarBlank as CalendarDays, FolderPlus, Trash as Trash2 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -74,9 +74,6 @@ export function ProjectsScreen() {
   return (
     <>
       <section>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          A place for the work
-        </p>
         <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">Projects</h1>
         <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted-foreground">
           Give each body of work a name and a finish line — or choose to keep it open-ended.

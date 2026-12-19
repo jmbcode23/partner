@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, Check, LogOut, Send, Trash2, UserRound } from "lucide-react";
+import {
+  Bell,
+  Check,
+  PaperPlaneTilt as Send,
+  Trash as Trash2,
+  User as UserRound,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,25 +101,6 @@ export function ProfileScreen() {
     }
   }
 
-  async function signOut() {
-    try {
-      await releasePushForThisBrowser();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Couldn't stop notifications. Please retry.",
-      );
-      return;
-    }
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error("Couldn't sign out. Please try again.");
-      return;
-    }
-    await navigate({ to: "/auth", replace: true });
-  }
-
   async function deleteAccount() {
     if (deleteStep < 2) {
       setDeleteStep((step) => step + 1);
@@ -145,9 +132,6 @@ export function ProfileScreen() {
   return (
     <>
       <section>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          Your account
-        </p>
         <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">Keep it yours.</h1>
         <p className="mt-4 text-[15px] leading-7 text-muted-foreground">
           Your profile, reminders, and saved conversations stay with your account.
@@ -229,23 +213,6 @@ export function ProfileScreen() {
           On iPhone, add Partner to your Home Screen first. Then open it there to allow
           notifications.
         </p>
-      </section>
-      <section className="border-b border-border py-6">
-        <h2 className="font-display text-2xl">Sign out</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          You can come back with your email or Google account.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            void signOut();
-          }}
-          className="mt-4 min-h-11 rounded-control"
-        >
-          <LogOut className="mr-2 size-4" />
-          Sign out
-        </Button>
       </section>
       <section className="py-6">
         <h2 className="font-display text-2xl text-destructive">Delete account</h2>

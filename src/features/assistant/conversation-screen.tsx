@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircleQuestion } from "lucide-react";
+import { ArrowLeft, ChatCircleDots as MessageCircleQuestion } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import {
@@ -200,7 +200,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   }
 
   return (
-    <section ref={surfaceRef} className="flex min-h-[calc(100dvh-205px)] flex-col">
+    <section ref={surfaceRef} className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col">
       <div className="mb-4 flex min-w-0 items-center gap-3">
         <Button
           asChild
@@ -214,15 +214,12 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Your planning partner
-          </p>
           <h1 className="truncate font-display text-2xl">
             {conversation?.title ?? "Conversation"}
           </h1>
         </div>
       </div>
-      <div className="flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border border-border/70 bg-card/60">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-border/70 bg-card/60">
         <Conversation className="flex-1">
           <ConversationContent className="mx-auto w-full max-w-3xl gap-5 p-5 sm:p-7">
             {messages.length === 0 ? (
