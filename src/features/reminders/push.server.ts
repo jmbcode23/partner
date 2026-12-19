@@ -23,7 +23,7 @@ export async function sendPushToUser(userId: string, message: PushMessage): Prom
     .limit(20);
   if (error) throw error;
 
-  const results = await Promise.all(
+  const results = await Promise.allSettled(
     rows.map(async (row) => {
       const response = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
         method: "POST",
@@ -61,5 +61,12 @@ export async function sendPushToUser(userId: string, message: PushMessage): Prom
       return false;
     }),
   );
-  return { devices: rows.length, sent: results.filter(Boolean).length };
+  // A failed device must not restart a workflow step after another device already received its reminder.
+  for (const result of results) {
+    if (result.status === "rejected") console.error("[push] device send failed", result.reason);
+  }
+  return {
+    devices: rows.length,
+    sent: results.filter((result) => result.status === "fulfilled" && result.value).length,
+  };
 }

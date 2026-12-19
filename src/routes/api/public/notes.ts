@@ -78,10 +78,10 @@ export const Route = createFileRoute("/api/public/notes")({
           if (error) throw error;
           const first = data[0];
           if (!first) throw new Error("Could not save this note");
-          const { getUserTimeZone, scheduleReminders } =
-            await import("@/features/reminders/reminder-runs.server");
           let remindersScheduled = false;
           try {
+            const { getUserTimeZone, scheduleReminders } =
+              await import("@/features/reminders/reminder-runs.server");
             const { data: saved, error: savedError } = await supabase
               .from("action_items")
               .select("id, due_at, duration_days")

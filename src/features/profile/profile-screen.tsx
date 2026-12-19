@@ -36,8 +36,8 @@ export function ProfileScreen() {
     setName(profile.displayName);
   }, [profile.displayName]);
   useEffect(() => {
-    if (isPushRegisteredHere()) setPushResult("registered");
-  }, []);
+    setPushResult(isPushRegisteredHere(profile.userId) ? "registered" : "idle");
+  }, [profile.userId]);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
   }, []);
@@ -96,7 +96,14 @@ export function ProfileScreen() {
   }
 
   async function signOut() {
-    await releasePushForThisBrowser();
+    try {
+      await releasePushForThisBrowser();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't stop notifications. Please retry.",
+      );
+      return;
+    }
     await queryClient.cancelQueries();
     queryClient.clear();
     const { error } = await supabase.auth.signOut();

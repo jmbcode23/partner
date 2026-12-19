@@ -2,7 +2,13 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 import { sendPushToUser } from "./push.server";
 import { getUserTimeZone } from "./reminder-runs.server";
-import { isReminderDay, nextReminderAt, reminderMessage } from "./reminder-schedule";
+import {
+  isReminderDay,
+  localDate,
+  localMorning,
+  nextReminderAt,
+  reminderMessage,
+} from "./reminder-schedule";
 
 export type ReminderResult = {
   outcome: "sent" | "skipped";
@@ -26,6 +32,12 @@ export async function deliverReminder(actionId: string, remindAt: number): Promi
 
   const timeZone = await getUserTimeZone(supabaseAdmin, action.user_id);
   const durationDays = Number(action.duration_days);
+  if (remindAt !== localMorning(localDate(remindAt, timeZone), timeZone)) {
+    return {
+      ...skipped,
+      nextRemindAt: nextReminderAt(action.due_at, durationDays, timeZone, Date.now()),
+    };
+  }
   if (!isReminderDay(action.due_at, durationDays, timeZone, remindAt)) return skipped;
 
   const message = reminderMessage(
