@@ -3,7 +3,7 @@ import { ConversationList } from "@/features/assistant/conversation-list";
 import { conversationsQueryOptions } from "@/features/app/queries";
 import { RouteError, RouteNotFound, RoutePending } from "@/features/app/route-states";
 
-export const Route = createFileRoute("/_authenticated/assistant")({
+export const Route = createFileRoute("/_authenticated/assistant/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(conversationsQueryOptions()),
   pendingComponent: RoutePending,
   errorComponent: RouteError,

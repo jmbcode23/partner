@@ -14,10 +14,10 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated/actions'
-import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
 import { Route as AuthenticatedCaptureRouteImport } from './routes/_authenticated/capture'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant.index'
 import { Route as AuthenticatedAssistantThreadIdRouteImport } from './routes/_authenticated/assistant.$threadId'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
 import { Route as ApiPublicActionsRouteImport } from './routes/api/public/actions'
@@ -59,11 +59,6 @@ const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
   path: '/actions',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAssistantRoute = AuthenticatedAssistantRouteImport.update({
-  id: '/assistant',
-  path: '/assistant',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedCaptureRoute = AuthenticatedCaptureRouteImport.update({
   id: '/capture',
   path: '/capture',
@@ -79,11 +74,17 @@ const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAssistantIndexRoute =
+  AuthenticatedAssistantIndexRouteImport.update({
+    id: '/assistant/',
+    path: '/assistant/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAssistantThreadIdRoute =
   AuthenticatedAssistantThreadIdRouteImport.update({
-    id: '/$threadId',
-    path: '/$threadId',
-    getParentRoute: () => AuthenticatedAssistantRoute,
+    id: '/assistant/$threadId',
+    path: '/assistant/$threadId',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
   id: '/api/public/account',
@@ -169,7 +170,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/actions': typeof AuthenticatedActionsRoute
-  '/assistant': typeof AuthenticatedAssistantRouteWithChildren
   '/capture': typeof AuthenticatedCaptureRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/projects': typeof AuthenticatedProjectsRoute
@@ -184,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
@@ -195,7 +196,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/actions': typeof AuthenticatedActionsRoute
-  '/assistant': typeof AuthenticatedAssistantRouteWithChildren
   '/capture': typeof AuthenticatedCaptureRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/projects': typeof AuthenticatedProjectsRoute
@@ -210,6 +210,7 @@ export interface FileRoutesByTo {
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/assistant': typeof AuthenticatedAssistantIndexRoute
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
@@ -223,7 +224,6 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
-  '/_authenticated/assistant': typeof AuthenticatedAssistantRouteWithChildren
   '/_authenticated/capture': typeof AuthenticatedCaptureRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
@@ -238,6 +238,7 @@ export interface FileRoutesById {
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/_authenticated/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
@@ -251,7 +252,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/actions'
-    | '/assistant'
     | '/capture'
     | '/profile'
     | '/projects'
@@ -266,6 +266,7 @@ export interface FileRouteTypes {
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
+    | '/assistant/'
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
@@ -277,7 +278,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/actions'
-    | '/assistant'
     | '/capture'
     | '/profile'
     | '/projects'
@@ -292,6 +292,7 @@ export interface FileRouteTypes {
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
+    | '/assistant'
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
@@ -304,7 +305,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/actions'
-    | '/_authenticated/assistant'
     | '/_authenticated/capture'
     | '/_authenticated/profile'
     | '/_authenticated/projects'
@@ -319,6 +319,7 @@ export interface FileRouteTypes {
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
+    | '/_authenticated/assistant/'
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
@@ -380,13 +381,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedActionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/assistant': {
-      id: '/_authenticated/assistant'
-      path: '/assistant'
-      fullPath: '/assistant'
-      preLoaderRoute: typeof AuthenticatedAssistantRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/capture': {
       id: '/_authenticated/capture'
       path: '/capture'
@@ -408,12 +402,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/assistant/': {
+      id: '/_authenticated/assistant/'
+      path: '/assistant'
+      fullPath: '/assistant/'
+      preLoaderRoute: typeof AuthenticatedAssistantIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/assistant/$threadId': {
       id: '/_authenticated/assistant/$threadId'
-      path: '/$threadId'
+      path: '/assistant/$threadId'
       fullPath: '/assistant/$threadId'
       preLoaderRoute: typeof AuthenticatedAssistantThreadIdRouteImport
-      parentRoute: typeof AuthenticatedAssistantRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/account': {
       id: '/api/public/account'
@@ -523,34 +524,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAssistantRouteChildren {
-  AuthenticatedAssistantThreadIdRoute: typeof AuthenticatedAssistantThreadIdRoute
-}
-
-const AuthenticatedAssistantRouteChildren: AuthenticatedAssistantRouteChildren =
-  {
-    AuthenticatedAssistantThreadIdRoute: AuthenticatedAssistantThreadIdRoute,
-  }
-
-const AuthenticatedAssistantRouteWithChildren =
-  AuthenticatedAssistantRoute._addFileChildren(
-    AuthenticatedAssistantRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
-  AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRouteWithChildren
   AuthenticatedCaptureRoute: typeof AuthenticatedCaptureRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+  AuthenticatedAssistantThreadIdRoute: typeof AuthenticatedAssistantThreadIdRoute
+  AuthenticatedAssistantIndexRoute: typeof AuthenticatedAssistantIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActionsRoute: AuthenticatedActionsRoute,
-  AuthenticatedAssistantRoute: AuthenticatedAssistantRouteWithChildren,
   AuthenticatedCaptureRoute: AuthenticatedCaptureRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+  AuthenticatedAssistantThreadIdRoute: AuthenticatedAssistantThreadIdRoute,
+  AuthenticatedAssistantIndexRoute: AuthenticatedAssistantIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

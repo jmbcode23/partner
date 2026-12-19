@@ -1,9 +1,8 @@
 # Roadmap
 
-- Build a responsive, installable PWA for iPhone Home Screen and Android, using web equivalents of the Base design system.
-- Finish note capture and AI summary/action review, projects, priority ordering, action history, required owner/due-date/duration fields, account/profile screens, and privacy/account deletion.
-- Add microphone input, durable due-date push reminders through Firebase Cloud Messaging, and test the three repository sample notes.
-- Build named AI conversations saved to the user's account, with dedicated conversation URLs and saved message history.
-- Add personal Google Meet notes import after Google OAuth app credentials are configured; current workspace Drive connector is builder-account scoped, not each app user's.
-- Sync to a public GitHub repository named Partner under the jmbcode23 account: the user connects GitHub in Project settings → Git choosing jmbcode23, names the repository Partner, then changes it from private to public on GitHub.
-- Link the Firebase Messaging connection when it appears in the workspace, then finish secure device registration and durable reminder delivery.
+Open tasks:
+
+- Durable due-date push reminders (morning of the due date, and daily from the estimated duration before it). The reminder-day rule is written and tested; delivery waits on the user creating a Firebase Messaging connection in the workspace. Then: link it, start a reminder run when actions are saved or edited, and check delivery on a phone.
+- Google Meet notes import (import the notes document). Waits on Google OAuth app credentials; the workspace Drive connector is builder-account scoped, not each app user's.
+- Public GitHub repository named Partner under jmbcode23: the user connects GitHub in Project settings → Git choosing jmbcode23, names the repository Partner, then changes it from private to public on GitHub.
+- Not yet checked in the running app: microphone recording and transcription, the red past-due styling with real overdue data, Google sign-in, and installing to a phone Home Screen.

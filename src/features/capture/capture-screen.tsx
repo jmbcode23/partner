@@ -75,7 +75,7 @@ export function CaptureScreen() {
       setSummary(result.summary);
       setActions(result.actions.map((action) => ({
         title: action.title, detail: action.detail, owner: action.owner ?? "", dueAt: localDateTime(action.dueAt),
-        durationDays: action.durationDays === null ? "" : String(action.durationDays), priority: action.priority, sourceExcerpt: action.sourceExcerpt,
+        durationDays: action.durationDays === null ? "" : String(Math.max(0.01, Math.round(action.durationDays * 100) / 100)), priority: action.priority, sourceExcerpt: action.sourceExcerpt,
       })));
       const firstLine = text.trim().split(/\r?\n/).find((line) => line.trim().length > 2) ?? "Meeting notes";
       setNoteTitle(firstLine.replace(/^#+\s*/, "").slice(0, 100));
@@ -269,7 +269,7 @@ export function CaptureScreen() {
                     <div className="grid gap-3 pl-10 sm:grid-cols-3">
                       <div><Label htmlFor={`owner-${index}`} className="text-xs">Owner</Label><Input id={`owner-${index}`} value={action.owner} onChange={(event) => updateAction(index, { owner: event.currentTarget.value })} placeholder="Name" className="mt-1 h-10 rounded-control" /></div>
                       <div><Label htmlFor={`due-${index}`} className="text-xs">Due date</Label><Input id={`due-${index}`} type="datetime-local" value={action.dueAt} onChange={(event) => updateAction(index, { dueAt: event.currentTarget.value })} className="mt-1 h-10 rounded-control" /></div>
-                      <div><Label htmlFor={`duration-${index}`} className="text-xs">Time needed (days)</Label><Input id={`duration-${index}`} type="number" min="0.25" step="0.25" value={action.durationDays} onChange={(event) => updateAction(index, { durationDays: event.currentTarget.value })} placeholder="e.g. 2" className="mt-1 h-10 rounded-control" /></div>
+                      <div><Label htmlFor={`duration-${index}`} className="text-xs">Time needed (days)</Label><Input id={`duration-${index}`} type="number" min="0.01" step="any" value={action.durationDays} onChange={(event) => updateAction(index, { durationDays: event.currentTarget.value })} placeholder="e.g. 2" className="mt-1 h-10 rounded-control" /></div>
                     </div>
                   </li>;
                 })}
