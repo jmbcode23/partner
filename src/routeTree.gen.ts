@@ -26,12 +26,14 @@ import { Route as ApiPublicConversationsRouteImport } from './routes/api/public/
 import { Route as ApiPublicNotesRouteImport } from './routes/api/public/notes'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
 import { Route as ApiPublicProjectsRouteImport } from './routes/api/public/projects'
+import { Route as ApiPublicPushTestRouteImport } from './routes/api/public/push-test'
 import { Route as ApiPublicPushTokensRouteImport } from './routes/api/public/push-tokens'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicActionsIdRouteImport } from './routes/api/public/actions.$id'
 import { Route as ApiPublicConversationsIdRouteImport } from './routes/api/public/conversations.$id'
 import { Route as ApiPublicProjectsIdRouteImport } from './routes/api/public/projects.$id'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 import { Route as ApiPublicConversationsIdChatRouteImport } from './routes/api/public/conversations.$id.chat'
 import { Route as ApiPublicConversationsIdMessagesRouteImport } from './routes/api/public/conversations.$id.messages'
 
@@ -121,6 +123,11 @@ const ApiPublicProjectsRoute = ApiPublicProjectsRouteImport.update({
   path: '/api/public/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushTestRoute = ApiPublicPushTestRouteImport.update({
+  id: '/api/public/push-test',
+  path: '/api/public/push-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPushTokensRoute = ApiPublicPushTokensRouteImport.update({
   id: '/api/public/push-tokens',
   path: '/api/public/push-tokens',
@@ -152,6 +159,12 @@ const ApiPublicProjectsIdRoute = ApiPublicProjectsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicProjectsRoute,
 } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicConversationsIdChatRoute =
   ApiPublicConversationsIdChatRouteImport.update({
     id: '/chat',
@@ -181,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/api/public/notes': typeof ApiPublicNotesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-test': typeof ApiPublicPushTestRoute
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -188,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
   '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
@@ -207,6 +222,7 @@ export interface FileRoutesByTo {
   '/api/public/notes': typeof ApiPublicNotesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-test': typeof ApiPublicPushTestRoute
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -214,6 +230,7 @@ export interface FileRoutesByTo {
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
   '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
@@ -235,6 +252,7 @@ export interface FileRoutesById {
   '/api/public/notes': typeof ApiPublicNotesRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-test': typeof ApiPublicPushTestRoute
   '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -242,6 +260,7 @@ export interface FileRoutesById {
   '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
   '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
   '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
   '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
@@ -263,6 +282,7 @@ export interface FileRouteTypes {
     | '/api/public/notes'
     | '/api/public/profile'
     | '/api/public/projects'
+    | '/api/public/push-test'
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
@@ -270,6 +290,7 @@ export interface FileRouteTypes {
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
+    | '/api/workflows/$workflowId/steps'
     | '/api/public/conversations/$id/chat'
     | '/api/public/conversations/$id/messages'
   fileRoutesByTo: FileRoutesByTo
@@ -289,6 +310,7 @@ export interface FileRouteTypes {
     | '/api/public/notes'
     | '/api/public/profile'
     | '/api/public/projects'
+    | '/api/public/push-test'
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
@@ -296,6 +318,7 @@ export interface FileRouteTypes {
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
+    | '/api/workflows/$workflowId/steps'
     | '/api/public/conversations/$id/chat'
     | '/api/public/conversations/$id/messages'
   id:
@@ -316,6 +339,7 @@ export interface FileRouteTypes {
     | '/api/public/notes'
     | '/api/public/profile'
     | '/api/public/projects'
+    | '/api/public/push-test'
     | '/api/public/push-tokens'
     | '/api/public/transcribe'
     | '/api/public/version'
@@ -323,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/public/actions/$id'
     | '/api/public/conversations/$id'
     | '/api/public/projects/$id'
+    | '/api/workflows/$workflowId/steps'
     | '/api/public/conversations/$id/chat'
     | '/api/public/conversations/$id/messages'
   fileRoutesById: FileRoutesById
@@ -339,9 +364,11 @@ export interface RootRouteChildren {
   ApiPublicNotesRoute: typeof ApiPublicNotesRoute
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
   ApiPublicProjectsRoute: typeof ApiPublicProjectsRouteWithChildren
+  ApiPublicPushTestRoute: typeof ApiPublicPushTestRoute
   ApiPublicPushTokensRoute: typeof ApiPublicPushTokensRoute
   ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -465,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push-test': {
+      id: '/api/public/push-test'
+      path: '/api/public/push-test'
+      fullPath: '/api/public/push-test'
+      preLoaderRoute: typeof ApiPublicPushTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/push-tokens': {
       id: '/api/public/push-tokens'
       path: '/api/public/push-tokens'
@@ -506,6 +540,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/projects/$id'
       preLoaderRoute: typeof ApiPublicProjectsIdRouteImport
       parentRoute: typeof ApiPublicProjectsRoute
+    }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/conversations/$id/chat': {
       id: '/api/public/conversations/$id/chat'
@@ -610,9 +651,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicNotesRoute: ApiPublicNotesRoute,
   ApiPublicProfileRoute: ApiPublicProfileRoute,
   ApiPublicProjectsRoute: ApiPublicProjectsRouteWithChildren,
+  ApiPublicPushTestRoute: ApiPublicPushTestRoute,
   ApiPublicPushTokensRoute: ApiPublicPushTokensRoute,
   ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -232,6 +232,7 @@ export function listProjects(): Promise<ListProjectsOutput> {
 export interface RegisterPushTokenInput {
   token: string;
   platform: "web";
+  timezone?: string;
 }
 export interface RegisterPushTokenOutput {
   saved: true | "__unknown__";
@@ -303,9 +304,19 @@ export interface SaveNoteWithActionsInput {
 }
 export interface SaveNoteWithActionsOutput {
   noteId: string;
+  remindersScheduled: boolean;
 }
 export function saveNoteWithActions(input: SaveNoteWithActionsInput): Promise<SaveNoteWithActionsOutput> {
   return api.post<SaveNoteWithActionsOutput>(`/api/public/notes`, input);
+}
+
+export interface SendTestPushOutput {
+  devices: number;
+  sent: number;
+}
+/** Sends a test notification to the caller's own registered devices. */
+export function sendTestPush(): Promise<SendTestPushOutput> {
+  return api.post<SendTestPushOutput>(`/api/public/push-test`);
 }
 
 export interface TranscribeVoiceNoteInput {

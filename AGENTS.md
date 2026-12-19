@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- **Feature folders.** Code lives by feature under `src/features/<feature>/` (screens, helpers, tests together); shared primitives stay in `src/components/ui`. Why: the owner asked for domain colocation and reuse.
+- **Reminders.** Each action's reminders are App Workflow runs (`src/lib/workflows/action-reminder`), started from the server route that saves or edits the action, one run per action and reminder morning; no polling schedule. Why: a run only touches the database when there is work, and re-reads the action so stale reminders stop themselves.
+- **Push delivery.** Every push goes through `sendPushToUser` in `src/features/reminders/push.server.ts`, which reads devices by the owning account's ID. Why: reminders must never reach another account.

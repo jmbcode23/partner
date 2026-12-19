@@ -14,3 +14,105 @@ export function reminderDays(dueDate: string, durationDays: number): string[] {
     days.push(new Date(due - offset * DAY_MS).toISOString().slice(0, 10));
   return days;
 }
+
+/** Local hour of the morning reminder. */
+export const REMINDER_HOUR = 8;
+
+/** A usable IANA timezone name; anything unreadable falls back to UTC. */
+export function safeTimeZone(value: unknown): string {
+  if (typeof value !== "string" || !value) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return value;
+  } catch {
+    return "UTC";
+  }
+}
+
+function zonedParts(ms: number, timeZone: string): Record<string, number> {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(ms));
+  const values: Record<string, number> = {};
+  for (const part of parts) if (part.type !== "literal") values[part.type] = Number(part.value);
+  return values;
+}
+
+/** The calendar day (YYYY-MM-DD) an instant falls on in a timezone. */
+export function localDate(ms: number, timeZone: string): string {
+  const parts = zonedParts(ms, timeZone);
+  const pad = (value: number | undefined, size: number) => String(value ?? 0).padStart(size, "0");
+  return `${pad(parts["year"], 4)}-${pad(parts["month"], 2)}-${pad(parts["day"], 2)}`;
+}
+
+function offsetMs(ms: number, timeZone: string): number {
+  const parts = zonedParts(ms, timeZone);
+  const asUtc = Date.UTC(
+    parts["year"] ?? 0,
+    (parts["month"] ?? 1) - 1,
+    parts["day"] ?? 1,
+    parts["hour"] ?? 0,
+    parts["minute"] ?? 0,
+    parts["second"] ?? 0,
+  );
+  return asUtc - Math.floor(ms / 1000) * 1000;
+}
+
+/** The instant of the morning reminder on a local calendar day. */
+export function localMorning(day: string, timeZone: string): number {
+  const wall = Date.parse(`${day}T${String(REMINDER_HOUR).padStart(2, "0")}:00:00Z`);
+  const first = wall - offsetMs(wall, timeZone);
+  return wall - offsetMs(first, timeZone);
+}
+
+/** The next morning reminder for an action after `after`, or null when none is left. */
+export function nextReminderAt(
+  dueAt: string,
+  durationDays: number,
+  timeZone: string,
+  after: number,
+): number | null {
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return null;
+  for (const day of reminderDays(localDate(due, timeZone), durationDays)) {
+    const at = localMorning(day, timeZone);
+    if (at > after) return at;
+  }
+  return null;
+}
+
+/** Whether an instant falls on one of the action's reminder days. */
+export function isReminderDay(
+  dueAt: string,
+  durationDays: number,
+  timeZone: string,
+  at: number,
+): boolean {
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return false;
+  return reminderDays(localDate(due, timeZone), durationDays).includes(localDate(at, timeZone));
+}
+
+/** Whole calendar days from an instant to the due day, in the user's timezone. */
+export function daysUntilDue(dueAt: string, timeZone: string, at: number): number {
+  const dueDay = Date.parse(`${localDate(Date.parse(dueAt), timeZone)}T00:00:00Z`);
+  const today = Date.parse(`${localDate(at, timeZone)}T00:00:00Z`);
+  return Math.round((dueDay - today) / DAY_MS);
+}
+
+export function reminderMessage(
+  action: { title: string; owner: string; dueAt: string },
+  timeZone: string,
+  at: number,
+): { title: string; body: string } {
+  const days = daysUntilDue(action.dueAt, timeZone, at);
+  const title = days <= 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days`;
+  return { title, body: `${action.title} · ${action.owner}` };
+}

@@ -58,8 +58,8 @@ export const Route = createFileRoute("/api/public/notes")({
           summary: z.string().trim().min(1).max(2000),
           actions: z.array(ActionDraft).max(40),
         }),
-        output: z.object({ noteId: z.uuid() }),
-        handler: async ({ input, supabase }) => {
+        output: z.object({ noteId: z.uuid(), remindersScheduled: z.boolean() }),
+        handler: async ({ input, userId, supabase }) => {
           const { data, error } = await supabase.rpc("save_note_with_actions", {
             p_project_id: input.projectId,
             p_title: input.title,
@@ -78,7 +78,28 @@ export const Route = createFileRoute("/api/public/notes")({
           if (error) throw error;
           const first = data[0];
           if (!first) throw new Error("Could not save this note");
-          return { noteId: first.note_id };
+          const { getUserTimeZone, scheduleReminders } =
+            await import("@/features/reminders/reminder-runs.server");
+          let remindersScheduled = false;
+          try {
+            const { data: saved, error: savedError } = await supabase
+              .from("action_items")
+              .select("id, due_at, duration_days")
+              .eq("note_id", first.note_id);
+            if (savedError) throw savedError;
+            remindersScheduled = await scheduleReminders(
+              saved.map((row) => ({
+                id: row.id,
+                dueAt: row.due_at,
+                durationDays: Number(row.duration_days),
+              })),
+              await getUserTimeZone(supabase, userId),
+            );
+          } catch (scheduleError) {
+            // The note is already saved; a failed start must not make the person save it twice.
+            console.error("[reminders] could not schedule after saving a note", scheduleError);
+          }
+          return { noteId: first.note_id, remindersScheduled };
         },
       }),
     ),

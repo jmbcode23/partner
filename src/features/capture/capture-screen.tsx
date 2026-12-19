@@ -55,7 +55,7 @@ type Analysis = {
     sourceExcerpt: string;
   }[];
 };
-type NoteSaved = { noteId: string };
+type NoteSaved = { noteId: string; remindersScheduled: boolean };
 
 function localDateTime(value: string | null): string {
   if (!value) return "";
@@ -180,7 +180,9 @@ export function CaptureScreen() {
       setActions([]);
       void queryClient.invalidateQueries({ queryKey: ["actions"] });
       toast.success("Note saved with its action list.", {
-        description: result.noteId ? "Your next steps are ready." : undefined,
+        description: result.remindersScheduled
+          ? "Your next steps are ready."
+          : "Saved, but reminders couldn't be lined up. Edit an action later to try again.",
       });
     } catch (error) {
       toast.error(

@@ -6,7 +6,9 @@ import {
   FolderKanban,
   UserRound,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+
+import { listenForOpenAppPush } from "./push";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -21,6 +23,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           : pathname.includes("/profile")
             ? "Your account"
             : "Capture a note";
+
+  useEffect(() => {
+    void listenForOpenAppPush().catch(() => undefined);
+  }, []);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">

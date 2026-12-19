@@ -2,12 +2,18 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, Check, LogOut, Trash2, UserRound } from "lucide-react";
+import { Bell, Check, LogOut, Send, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { appApi } from "@/features/app/api";
-import { enableWebPush, type PushResult } from "@/features/app/push";
+import {
+  enableWebPush,
+  isPushRegisteredHere,
+  releasePushForThisBrowser,
+  sendTestPush,
+  type PushResult,
+} from "@/features/app/push";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQueryOptions, type ProfileRecord } from "@/features/app/queries";
 
@@ -22,12 +28,16 @@ export function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushResult, setPushResult] = useState<PushResult | "idle">("idle");
+  const [testBusy, setTestBusy] = useState(false);
   const [deleteStep, setDeleteStep] = useState(0);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setName(profile.displayName);
   }, [profile.displayName]);
+  useEffect(() => {
+    if (isPushRegisteredHere()) setPushResult("registered");
+  }, []);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
   }, []);
@@ -62,7 +72,31 @@ export function ProfileScreen() {
     }
   }
 
+  async function sendTest() {
+    setTestBusy(true);
+    try {
+      const result = await sendTestPush();
+      if (result.devices === 0) {
+        setPushResult("idle");
+        toast.error("No device is registered yet. Turn on push notifications first.");
+      } else if (result.sent === 0) {
+        toast.error("The test couldn't be delivered. Turn notifications on again, then retry.");
+      } else {
+        toast.success(
+          result.sent === 1
+            ? "Test sent to this account's device."
+            : `Test sent to ${result.sent} of this account's devices.`,
+        );
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't send the test.");
+    } finally {
+      setTestBusy(false);
+    }
+  }
+
   async function signOut() {
+    await releasePushForThisBrowser();
     await queryClient.cancelQueries();
     queryClient.clear();
     const { error } = await supabase.auth.signOut();
@@ -80,6 +114,7 @@ export function ProfileScreen() {
     }
     setDeleting(true);
     try {
+      await releasePushForThisBrowser();
       await appApi<{ deleted: true }>("/api/public/account", "DELETE");
       await queryClient.cancelQueries();
       queryClient.clear();
@@ -164,6 +199,20 @@ export function ProfileScreen() {
               ? "Notifications on"
               : "Turn on push notifications"}
         </Button>
+        {pushResult === "registered" && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={testBusy}
+            onClick={() => {
+              void sendTest();
+            }}
+            className="ml-2 mt-4 min-h-11 rounded-control"
+          >
+            <Send className="mr-2 size-4" />
+            {testBusy ? "Sending…" : "Send a test notification"}
+          </Button>
+        )}
         {pushResult !== "idle" && (
           <p role="status" className="mt-3 text-sm text-muted-foreground">
             {pushCopy[pushResult]}

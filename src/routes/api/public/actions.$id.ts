@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/public/actions/$id")({
           durationDays: z.number().positive().max(365).optional(),
         }),
         output: Action,
-        handler: async ({ input, supabase }) => {
+        handler: async ({ input, userId, supabase }) => {
           const patch = withoutUndefined({
             status: input.status,
             completed_at:
@@ -55,6 +55,19 @@ export const Route = createFileRoute("/api/public/actions/$id")({
             .maybeSingle();
           if (error) throw error;
           if (!data) throw apiError(404, "Action not found");
+          if (data.status === "due") {
+            // A new due date, estimate or reopening starts a fresh reminder; the old one stops itself.
+            try {
+              const { getUserTimeZone, scheduleReminders } =
+                await import("@/features/reminders/reminder-runs.server");
+              await scheduleReminders(
+                [{ id: data.id, dueAt: data.due_at, durationDays: Number(data.duration_days) }],
+                await getUserTimeZone(supabase, userId),
+              );
+            } catch (scheduleError) {
+              console.error("[reminders] could not schedule after an edit", scheduleError);
+            }
+          }
           return {
             id: data.id,
             projectId: data.project_id,
