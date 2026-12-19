@@ -1,0 +1,1 @@
+CREATE INDEX conversation_messages_conversation_idx ON public.conversation_messages (conversation_id);

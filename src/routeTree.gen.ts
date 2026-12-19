@@ -10,33 +10,337 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated/actions'
+import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
+import { Route as AuthenticatedCaptureRouteImport } from './routes/_authenticated/capture'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as AuthenticatedAssistantThreadIdRouteImport } from './routes/_authenticated/assistant.$threadId'
+import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicActionsRouteImport } from './routes/api/public/actions'
+import { Route as ApiPublicAnalyzeRouteImport } from './routes/api/public/analyze'
+import { Route as ApiPublicConversationsRouteImport } from './routes/api/public/conversations'
+import { Route as ApiPublicNotesRouteImport } from './routes/api/public/notes'
+import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
+import { Route as ApiPublicProjectsRouteImport } from './routes/api/public/projects'
+import { Route as ApiPublicPushTokensRouteImport } from './routes/api/public/push-tokens'
+import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicActionsIdRouteImport } from './routes/api/public/actions.$id'
+import { Route as ApiPublicConversationsIdRouteImport } from './routes/api/public/conversations.$id'
+import { Route as ApiPublicProjectsIdRouteImport } from './routes/api/public/projects.$id'
+import { Route as ApiPublicConversationsIdChatRouteImport } from './routes/api/public/conversations.$id.chat'
+import { Route as ApiPublicConversationsIdMessagesRouteImport } from './routes/api/public/conversations.$id.messages'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
+  id: '/actions',
+  path: '/actions',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAssistantRoute = AuthenticatedAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCaptureRoute = AuthenticatedCaptureRouteImport.update({
+  id: '/capture',
+  path: '/capture',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAssistantThreadIdRoute =
+  AuthenticatedAssistantThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => AuthenticatedAssistantRoute,
+  } as any)
+const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
+  id: '/api/public/account',
+  path: '/api/public/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicActionsRoute = ApiPublicActionsRouteImport.update({
+  id: '/api/public/actions',
+  path: '/api/public/actions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAnalyzeRoute = ApiPublicAnalyzeRouteImport.update({
+  id: '/api/public/analyze',
+  path: '/api/public/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicConversationsRoute = ApiPublicConversationsRouteImport.update({
+  id: '/api/public/conversations',
+  path: '/api/public/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicNotesRoute = ApiPublicNotesRouteImport.update({
+  id: '/api/public/notes',
+  path: '/api/public/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProfileRoute = ApiPublicProfileRouteImport.update({
+  id: '/api/public/profile',
+  path: '/api/public/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProjectsRoute = ApiPublicProjectsRouteImport.update({
+  id: '/api/public/projects',
+  path: '/api/public/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushTokensRoute = ApiPublicPushTokensRouteImport.update({
+  id: '/api/public/push-tokens',
+  path: '/api/public/push-tokens',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
+  id: '/api/public/transcribe',
+  path: '/api/public/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicActionsIdRoute = ApiPublicActionsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicActionsRoute,
+} as any)
+const ApiPublicConversationsIdRoute =
+  ApiPublicConversationsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicConversationsRoute,
+  } as any)
+const ApiPublicProjectsIdRoute = ApiPublicProjectsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicProjectsRoute,
+} as any)
+const ApiPublicConversationsIdChatRoute =
+  ApiPublicConversationsIdChatRouteImport.update({
+    id: '/chat',
+    path: '/chat',
+    getParentRoute: () => ApiPublicConversationsIdRoute,
+  } as any)
+const ApiPublicConversationsIdMessagesRoute =
+  ApiPublicConversationsIdMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => ApiPublicConversationsIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/actions': typeof AuthenticatedActionsRoute
+  '/assistant': typeof AuthenticatedAssistantRouteWithChildren
+  '/capture': typeof AuthenticatedCaptureRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/projects': typeof AuthenticatedProjectsRoute
+  '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
+  '/api/public/analyze': typeof ApiPublicAnalyzeRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/notes': typeof ApiPublicNotesRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
+  '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
+  '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
+  '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/actions': typeof AuthenticatedActionsRoute
+  '/assistant': typeof AuthenticatedAssistantRouteWithChildren
+  '/capture': typeof AuthenticatedCaptureRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/projects': typeof AuthenticatedProjectsRoute
+  '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
+  '/api/public/analyze': typeof ApiPublicAnalyzeRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/notes': typeof ApiPublicNotesRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
+  '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
+  '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
+  '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/actions': typeof AuthenticatedActionsRoute
+  '/_authenticated/assistant': typeof AuthenticatedAssistantRouteWithChildren
+  '/_authenticated/capture': typeof AuthenticatedCaptureRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
+  '/_authenticated/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
+  '/api/public/analyze': typeof ApiPublicAnalyzeRoute
+  '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
+  '/api/public/notes': typeof ApiPublicNotesRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/projects': typeof ApiPublicProjectsRouteWithChildren
+  '/api/public/push-tokens': typeof ApiPublicPushTokensRoute
+  '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/actions/$id': typeof ApiPublicActionsIdRoute
+  '/api/public/conversations/$id': typeof ApiPublicConversationsIdRouteWithChildren
+  '/api/public/projects/$id': typeof ApiPublicProjectsIdRoute
+  '/api/public/conversations/$id/chat': typeof ApiPublicConversationsIdChatRoute
+  '/api/public/conversations/$id/messages': typeof ApiPublicConversationsIdMessagesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/actions'
+    | '/assistant'
+    | '/capture'
+    | '/profile'
+    | '/projects'
+    | '/assistant/$threadId'
+    | '/api/public/account'
+    | '/api/public/actions'
+    | '/api/public/analyze'
+    | '/api/public/conversations'
+    | '/api/public/notes'
+    | '/api/public/profile'
+    | '/api/public/projects'
+    | '/api/public/push-tokens'
+    | '/api/public/transcribe'
+    | '/api/public/version'
+    | '/api/public/actions/$id'
+    | '/api/public/conversations/$id'
+    | '/api/public/projects/$id'
+    | '/api/public/conversations/$id/chat'
+    | '/api/public/conversations/$id/messages'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/actions'
+    | '/assistant'
+    | '/capture'
+    | '/profile'
+    | '/projects'
+    | '/assistant/$threadId'
+    | '/api/public/account'
+    | '/api/public/actions'
+    | '/api/public/analyze'
+    | '/api/public/conversations'
+    | '/api/public/notes'
+    | '/api/public/profile'
+    | '/api/public/projects'
+    | '/api/public/push-tokens'
+    | '/api/public/transcribe'
+    | '/api/public/version'
+    | '/api/public/actions/$id'
+    | '/api/public/conversations/$id'
+    | '/api/public/projects/$id'
+    | '/api/public/conversations/$id/chat'
+    | '/api/public/conversations/$id/messages'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/actions'
+    | '/_authenticated/assistant'
+    | '/_authenticated/capture'
+    | '/_authenticated/profile'
+    | '/_authenticated/projects'
+    | '/_authenticated/assistant/$threadId'
+    | '/api/public/account'
+    | '/api/public/actions'
+    | '/api/public/analyze'
+    | '/api/public/conversations'
+    | '/api/public/notes'
+    | '/api/public/profile'
+    | '/api/public/projects'
+    | '/api/public/push-tokens'
+    | '/api/public/transcribe'
+    | '/api/public/version'
+    | '/api/public/actions/$id'
+    | '/api/public/conversations/$id'
+    | '/api/public/projects/$id'
+    | '/api/public/conversations/$id/chat'
+    | '/api/public/conversations/$id/messages'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicActionsRoute: typeof ApiPublicActionsRouteWithChildren
+  ApiPublicAnalyzeRoute: typeof ApiPublicAnalyzeRoute
+  ApiPublicConversationsRoute: typeof ApiPublicConversationsRouteWithChildren
+  ApiPublicNotesRoute: typeof ApiPublicNotesRoute
+  ApiPublicProfileRoute: typeof ApiPublicProfileRoute
+  ApiPublicProjectsRoute: typeof ApiPublicProjectsRouteWithChildren
+  ApiPublicPushTokensRoute: typeof ApiPublicPushTokensRoute
+  ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +352,278 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/actions': {
+      id: '/_authenticated/actions'
+      path: '/actions'
+      fullPath: '/actions'
+      preLoaderRoute: typeof AuthenticatedActionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/assistant': {
+      id: '/_authenticated/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AuthenticatedAssistantRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/capture': {
+      id: '/_authenticated/capture'
+      path: '/capture'
+      fullPath: '/capture'
+      preLoaderRoute: typeof AuthenticatedCaptureRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/assistant/$threadId': {
+      id: '/_authenticated/assistant/$threadId'
+      path: '/$threadId'
+      fullPath: '/assistant/$threadId'
+      preLoaderRoute: typeof AuthenticatedAssistantThreadIdRouteImport
+      parentRoute: typeof AuthenticatedAssistantRoute
+    }
+    '/api/public/account': {
+      id: '/api/public/account'
+      path: '/api/public/account'
+      fullPath: '/api/public/account'
+      preLoaderRoute: typeof ApiPublicAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/actions': {
+      id: '/api/public/actions'
+      path: '/api/public/actions'
+      fullPath: '/api/public/actions'
+      preLoaderRoute: typeof ApiPublicActionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/analyze': {
+      id: '/api/public/analyze'
+      path: '/api/public/analyze'
+      fullPath: '/api/public/analyze'
+      preLoaderRoute: typeof ApiPublicAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/conversations': {
+      id: '/api/public/conversations'
+      path: '/api/public/conversations'
+      fullPath: '/api/public/conversations'
+      preLoaderRoute: typeof ApiPublicConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/notes': {
+      id: '/api/public/notes'
+      path: '/api/public/notes'
+      fullPath: '/api/public/notes'
+      preLoaderRoute: typeof ApiPublicNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/profile': {
+      id: '/api/public/profile'
+      path: '/api/public/profile'
+      fullPath: '/api/public/profile'
+      preLoaderRoute: typeof ApiPublicProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/projects': {
+      id: '/api/public/projects'
+      path: '/api/public/projects'
+      fullPath: '/api/public/projects'
+      preLoaderRoute: typeof ApiPublicProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push-tokens': {
+      id: '/api/public/push-tokens'
+      path: '/api/public/push-tokens'
+      fullPath: '/api/public/push-tokens'
+      preLoaderRoute: typeof ApiPublicPushTokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/transcribe': {
+      id: '/api/public/transcribe'
+      path: '/api/public/transcribe'
+      fullPath: '/api/public/transcribe'
+      preLoaderRoute: typeof ApiPublicTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/actions/$id': {
+      id: '/api/public/actions/$id'
+      path: '/$id'
+      fullPath: '/api/public/actions/$id'
+      preLoaderRoute: typeof ApiPublicActionsIdRouteImport
+      parentRoute: typeof ApiPublicActionsRoute
+    }
+    '/api/public/conversations/$id': {
+      id: '/api/public/conversations/$id'
+      path: '/$id'
+      fullPath: '/api/public/conversations/$id'
+      preLoaderRoute: typeof ApiPublicConversationsIdRouteImport
+      parentRoute: typeof ApiPublicConversationsRoute
+    }
+    '/api/public/projects/$id': {
+      id: '/api/public/projects/$id'
+      path: '/$id'
+      fullPath: '/api/public/projects/$id'
+      preLoaderRoute: typeof ApiPublicProjectsIdRouteImport
+      parentRoute: typeof ApiPublicProjectsRoute
+    }
+    '/api/public/conversations/$id/chat': {
+      id: '/api/public/conversations/$id/chat'
+      path: '/chat'
+      fullPath: '/api/public/conversations/$id/chat'
+      preLoaderRoute: typeof ApiPublicConversationsIdChatRouteImport
+      parentRoute: typeof ApiPublicConversationsIdRoute
+    }
+    '/api/public/conversations/$id/messages': {
+      id: '/api/public/conversations/$id/messages'
+      path: '/messages'
+      fullPath: '/api/public/conversations/$id/messages'
+      preLoaderRoute: typeof ApiPublicConversationsIdMessagesRouteImport
+      parentRoute: typeof ApiPublicConversationsIdRoute
+    }
   }
 }
 
+interface AuthenticatedAssistantRouteChildren {
+  AuthenticatedAssistantThreadIdRoute: typeof AuthenticatedAssistantThreadIdRoute
+}
+
+const AuthenticatedAssistantRouteChildren: AuthenticatedAssistantRouteChildren =
+  {
+    AuthenticatedAssistantThreadIdRoute: AuthenticatedAssistantThreadIdRoute,
+  }
+
+const AuthenticatedAssistantRouteWithChildren =
+  AuthenticatedAssistantRoute._addFileChildren(
+    AuthenticatedAssistantRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
+  AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRouteWithChildren
+  AuthenticatedCaptureRoute: typeof AuthenticatedCaptureRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedActionsRoute: AuthenticatedActionsRoute,
+  AuthenticatedAssistantRoute: AuthenticatedAssistantRouteWithChildren,
+  AuthenticatedCaptureRoute: AuthenticatedCaptureRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface ApiPublicActionsRouteChildren {
+  ApiPublicActionsIdRoute: typeof ApiPublicActionsIdRoute
+}
+
+const ApiPublicActionsRouteChildren: ApiPublicActionsRouteChildren = {
+  ApiPublicActionsIdRoute: ApiPublicActionsIdRoute,
+}
+
+const ApiPublicActionsRouteWithChildren =
+  ApiPublicActionsRoute._addFileChildren(ApiPublicActionsRouteChildren)
+
+interface ApiPublicConversationsIdRouteChildren {
+  ApiPublicConversationsIdChatRoute: typeof ApiPublicConversationsIdChatRoute
+  ApiPublicConversationsIdMessagesRoute: typeof ApiPublicConversationsIdMessagesRoute
+}
+
+const ApiPublicConversationsIdRouteChildren: ApiPublicConversationsIdRouteChildren =
+  {
+    ApiPublicConversationsIdChatRoute: ApiPublicConversationsIdChatRoute,
+    ApiPublicConversationsIdMessagesRoute:
+      ApiPublicConversationsIdMessagesRoute,
+  }
+
+const ApiPublicConversationsIdRouteWithChildren =
+  ApiPublicConversationsIdRoute._addFileChildren(
+    ApiPublicConversationsIdRouteChildren,
+  )
+
+interface ApiPublicConversationsRouteChildren {
+  ApiPublicConversationsIdRoute: typeof ApiPublicConversationsIdRouteWithChildren
+}
+
+const ApiPublicConversationsRouteChildren: ApiPublicConversationsRouteChildren =
+  {
+    ApiPublicConversationsIdRoute: ApiPublicConversationsIdRouteWithChildren,
+  }
+
+const ApiPublicConversationsRouteWithChildren =
+  ApiPublicConversationsRoute._addFileChildren(
+    ApiPublicConversationsRouteChildren,
+  )
+
+interface ApiPublicProjectsRouteChildren {
+  ApiPublicProjectsIdRoute: typeof ApiPublicProjectsIdRoute
+}
+
+const ApiPublicProjectsRouteChildren: ApiPublicProjectsRouteChildren = {
+  ApiPublicProjectsIdRoute: ApiPublicProjectsIdRoute,
+}
+
+const ApiPublicProjectsRouteWithChildren =
+  ApiPublicProjectsRoute._addFileChildren(ApiPublicProjectsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicActionsRoute: ApiPublicActionsRouteWithChildren,
+  ApiPublicAnalyzeRoute: ApiPublicAnalyzeRoute,
+  ApiPublicConversationsRoute: ApiPublicConversationsRouteWithChildren,
+  ApiPublicNotesRoute: ApiPublicNotesRoute,
+  ApiPublicProfileRoute: ApiPublicProfileRoute,
+  ApiPublicProjectsRoute: ApiPublicProjectsRouteWithChildren,
+  ApiPublicPushTokensRoute: ApiPublicPushTokensRoute,
+  ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

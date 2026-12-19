@@ -1,0 +1,14 @@
+{
+  "name": "Momentum — Notes to next steps",
+  "short_name": "Momentum",
+  "description": "Turn meeting notes into clear next steps.",
+  "start_url": "/capture",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7fa",
+  "theme_color": "#f7f7fa",
+  "icons": [
+    { "src": "/icons/momentum-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/momentum-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
