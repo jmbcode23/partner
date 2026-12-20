@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { isTimeNeeded, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
+import { isTimeNeeded, timeNeededAt, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
 import { apiError, apiHandlers, apiPatch, withoutUndefined } from "@/lib/api-route";
 
 const Action = z.object({
@@ -39,6 +39,20 @@ export const Route = createFileRoute("/api/public/actions/$id")({
         }),
         output: Action,
         handler: async ({ input, userId, supabase }) => {
+          const { data: current, error: currentError } = await supabase
+            .from("action_items")
+            .select("due_at, duration_days")
+            .eq("id", input.id)
+            .maybeSingle();
+          if (currentError) throw currentError;
+          if (!current) throw apiError(404, "Action not found");
+          const { getUserTimeZone } = await import("@/features/reminders/reminder-runs.server");
+          const timeZone = await getUserTimeZone(supabase, userId);
+          const durationDays = timeNeededAt(
+            input.durationDays ?? Number(current.duration_days),
+            input.dueAt ?? current.due_at,
+            timeZone,
+          );
           const patch = withoutUndefined({
             status: input.status,
             completed_at:
@@ -49,7 +63,7 @@ export const Route = createFileRoute("/api/public/actions/$id")({
                   : null,
             owner: input.owner,
             due_at: input.dueAt,
-            duration_days: input.durationDays,
+            duration_days: durationDays,
           });
           const { data, error } = await supabase
             .from("action_items")

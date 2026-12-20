@@ -94,7 +94,8 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   // The note as it was sent; while it is set, the answer shows above the box.
   const [note, setNote] = useState<string | null>(null);
   const [summary, setSummary] = useState("");
-  const [actions, setActions] = useState<DraftAction[]>([]);
+  const [estimates, setActions] = useState<DraftAction[]>([]);
+  const actions = estimates.map(withTimeRule);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [saved, setSaved] = useState<SavedNote | null>(null);
   const [filling, setFilling] = useState(false);
@@ -219,17 +220,15 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
       });
       setSummary(result.summary);
       setActions(
-        result.actions.map((action) =>
-          withTimeRule({
-            title: action.title,
-            detail: action.detail,
-            owner: action.owner ?? "",
-            dueAt: localDateTime(action.dueAt),
-            durationDays: action.durationDays,
-            priority: action.priority,
-            sourceExcerpt: action.sourceExcerpt,
-          }),
-        ),
+        result.actions.map((action) => ({
+          title: action.title,
+          detail: action.detail,
+          owner: action.owner ?? "",
+          dueAt: localDateTime(action.dueAt),
+          durationDays: action.durationDays,
+          priority: action.priority,
+          sourceExcerpt: action.sourceExcerpt,
+        })),
       );
     } catch (error) {
       rememberBoxPosition();
@@ -270,26 +269,29 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
           durationDays: action.durationDays,
         })),
       });
-      const next = [...actions];
+      const next = [...estimates];
       const changes: string[] = [];
       for (const update of result.updates) {
         const before = next[update.index];
         if (!before) continue;
-        const after = withTimeRule({
+        const after = {
           ...before,
           owner: update.owner ?? before.owner,
           dueAt: update.dueAt ? localDateTime(update.dueAt) : before.dueAt,
           durationDays: update.durationDays ?? before.durationDays,
-        });
+        };
+        const effectiveBefore = withTimeRule(before);
+        const effectiveAfter = withTimeRule(after);
         const parts = [
           after.owner !== before.owner ? `owner ${after.owner}` : "",
           after.dueAt !== before.dueAt ? `due ${formatDue(after.dueAt)}` : "",
-          after.durationDays !== null && after.durationDays !== before.durationDays
-            ? `needs ${timeNeededLabel(after.durationDays)}`
+          effectiveAfter.durationDays !== null &&
+          effectiveAfter.durationDays !== effectiveBefore.durationDays
+            ? `needs ${timeNeededLabel(effectiveAfter.durationDays)}`
             : "",
         ].filter(Boolean);
-        if (!parts.length) continue;
         next[update.index] = after;
+        if (!parts.length) continue;
         changes.push(`${after.title}: ${parts.join(", ")}`);
       }
       setActions(next);

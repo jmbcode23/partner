@@ -1,3 +1,5 @@
+import { localDate } from "@/features/reminders/reminder-schedule";
+
 /** Time needed is half a day or whole days: 0.5, 1, 2, 3 and so on. Nothing below 0.5 and no other fractions. */
 export const HALF_DAY = 0.5;
 export const TIME_NEEDED_RULE = "Time needed is 0.5 or a whole number of days.";
@@ -25,4 +27,14 @@ export function timeNeededFor(
 export function timeNeededLabel(days: number): string {
   if (days === HALF_DAY) return "half a day";
   return days === 1 ? "1 day" : `${days} days`;
+}
+
+/** Apply today's rule to absolute dates using the owning account's timezone. */
+export function timeNeededAt(
+  days: number,
+  dueAt: string,
+  timeZone: string,
+  now = Date.now(),
+): number {
+  return timeNeededFor(days, localDate(Date.parse(dueAt), timeZone), localDate(now, timeZone))!;
 }

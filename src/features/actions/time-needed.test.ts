@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isTimeNeeded, timeNeededFor, timeNeededLabel, toTimeNeeded } from "./time-needed";
+import {
+  isTimeNeeded,
+  timeNeededAt,
+  timeNeededFor,
+  timeNeededLabel,
+  toTimeNeeded,
+} from "./time-needed";
 
 describe("time needed", () => {
   it("allows only 0.5 and whole days", () => {
@@ -37,4 +43,10 @@ describe("time needed", () => {
     expect(timeNeededLabel(1)).toBe("1 day");
     expect(timeNeededLabel(3)).toBe("3 days");
   });
+});
+
+it("enforces today in the account timezone rather than UTC", () => {
+  const now = Date.parse("2026-12-20T23:30:00Z");
+  expect(timeNeededAt(3, "2026-12-21T09:00:00+02:00", "Africa/Johannesburg", now)).toBe(0.5);
+  expect(timeNeededAt(3, "2026-12-21T09:00:00+02:00", "UTC", now)).toBe(3);
 });

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { isTimeNeeded, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
+import { isTimeNeeded, timeNeededAt, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 
 const Note = z.object({
@@ -61,6 +61,12 @@ export const Route = createFileRoute("/api/public/notes")({
         }),
         output: z.object({ noteId: z.uuid(), remindersScheduled: z.boolean() }),
         handler: async ({ input, userId, supabase }) => {
+          const timeZone = input.actions.length
+            ? await (
+                await import("@/features/reminders/reminder-runs.server")
+              ).getUserTimeZone(supabase, userId)
+            : "UTC";
+          const now = Date.now();
           const { data, error } = await supabase.rpc("save_note_with_actions", {
             p_project_id: input.projectId,
             p_title: input.title,
@@ -71,7 +77,7 @@ export const Route = createFileRoute("/api/public/notes")({
               detail: action.detail,
               owner: action.owner,
               due_at: action.dueAt,
-              duration_days: action.durationDays,
+              duration_days: timeNeededAt(action.durationDays, action.dueAt, timeZone, now),
               priority: action.priority,
               source_excerpt: action.sourceExcerpt,
             })),
