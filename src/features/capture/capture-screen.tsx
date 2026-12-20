@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowUp, CircleNotch, Microphone, Paperclip, Stop } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,14 +12,16 @@ import {
 } from "@/components/ui/select";
 import { appApi } from "@/features/app/api";
 import { NEW_NOTE_EVENT, ShellTop } from "@/features/app/app-shell";
+import { Composer } from "@/features/app/composer";
 import { projectsQueryOptions } from "@/features/app/queries";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { conversationTitle, holdFirstQuestion } from "@/features/assistant/first-question";
+import { useVoiceCall } from "@/features/assistant/voice-call";
 import { timeNeededFor, timeNeededLabel } from "@/features/actions/time-needed";
 import { getMissingActionFields, type DraftAction, type Priority } from "./action-fields";
-import { joinSpoken, startDictation, type Dictation } from "./dictation";
 import { clearNoteDraft, keepNoteDraft, readNoteDraft } from "./draft";
 import { formatDue, NoteThread, type Exchange, type SavedNote } from "./note-thread";
+import { useDictation } from "./use-dictation";
 
 type Project = {
   id: string;
@@ -77,20 +78,6 @@ function withTimeRule(action: DraftAction): DraftAction {
 function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
-/** Writes down one piece of a recording. */
-async function transcribePiece(audio: Blob, rawMimeType: string): Promise<string> {
-  const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].includes(rawMimeType)
-    ? rawMimeType
-    : "audio/webm";
-  const bytes = new Uint8Array(await audio.arrayBuffer());
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  const result = await appApi<{ text: string }>("/api/public/transcribe", "POST", {
-    audioBase64: btoa(binary),
-    mimeType,
-  });
-  return result.text;
-}
 function priorityNumber(priority: Priority): number {
   return priority === "high" ? 1 : priority === "normal" ? 2 : 3;
 }
@@ -104,10 +91,9 @@ export function CaptureScreen() {
 export function CaptureView({ projects, guest = false }: { projects: Project[]; guest?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [typed, setText] = useState("");
-  // Words being heard right now, shown in the box before they settle.
-  const [interim, setInterim] = useState("");
-  const text = joinSpoken(typed, interim);
+  const dictation = useDictation();
+  const { text, setText, recording, live, transcribing } = dictation;
+  const call = useVoiceCall();
   const [projectId, setProjectId] = useState("");
   // The note as it was sent; while it is set, the answer shows above the box.
   const [note, setNote] = useState<string | null>(null);
@@ -120,13 +106,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   const [mode, setMode] = useState<"note" | "ask">("note");
   const [asking, setAsking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [pendingPieces, setPendingPieces] = useState(0);
-  const transcribing = pendingPieces > 0;
   const [saving, setSaving] = useState(false);
-  const [recording, setRecording] = useState(false);
-  // True while words stream into the box as they are spoken.
-  const [live, setLive] = useState(false);
-  const dictationRef = useRef<Dictation | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const boxTopRef = useRef<number | null>(null);
@@ -145,15 +125,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     if (!draft) return;
     setText((current) => current || draft);
     if (!guest && canWrite) clearNoteDraft();
-  }, [guest, canWrite]);
-
-  // The note box starts small and grows with what is typed.
-  useEffect(() => {
-    const box = noteRef.current;
-    if (!box) return;
-    box.style.height = "auto";
-    box.style.height = `${box.scrollHeight}px`;
-  }, [text]);
+  }, [guest, canWrite, setText]);
 
   // The box slides from the middle of the screen to the bottom when a note is sent, and back.
   const docked = note !== null;
@@ -179,15 +151,6 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     });
   }, [note, analyzing, exchanges, saved]);
 
-  function endListening(how: "stop" | "cancel") {
-    dictationRef.current?.[how]();
-    dictationRef.current = null;
-    setRecording(false);
-    setInterim("");
-  }
-  // Leaving the screen switches the microphone off.
-  useEffect(() => () => dictationRef.current?.cancel(), []);
-
   function rememberBoxPosition() {
     boxTopRef.current = boxRef.current?.getBoundingClientRect().top ?? null;
   }
@@ -203,10 +166,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   // "New chat" in the sidebar starts an empty note.
   useEffect(() => {
     function startOver() {
-      dictationRef.current?.cancel();
-      dictationRef.current = null;
-      setRecording(false);
-      setInterim("");
+      dictation.cancel();
       rememberBoxPosition();
       clearAnswer();
       setText("");
@@ -215,6 +175,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     }
     window.addEventListener(NEW_NOTE_EVENT, startOver);
     return () => window.removeEventListener(NEW_NOTE_EVENT, startOver);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cancelling only touches refs and setters
   }, []);
 
   function askToSignIn(reason: string) {
@@ -371,11 +332,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   }
 
   function submit() {
-    // Sending ends the listening; what was heard so far goes with it.
-    if (recording) {
-      setText(text);
-      endListening("cancel");
-    }
+    dictation.settle();
     if (answering) void answerDetails();
     else if (mode === "ask" && note === null) void askPartner();
     else void analyzeNote();
@@ -421,41 +378,23 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     }
   }
 
-  async function toggleRecording() {
+  function toggleRecording() {
     if (guest) {
       askToSignIn("Sign in to record a voice note.");
       return;
     }
-    if (recording) {
-      endListening("stop");
-      return;
-    }
-    try {
-      setLive(false);
-      const dictation = await startDictation(
-        {
-          onInterim: setInterim,
-          onFinal: (words) => setText((current) => joinSpoken(current, words)),
-          onMode: setLive,
-          onPending: setPendingPieces,
-          onEnd: (message) => {
-            dictationRef.current = null;
-            setRecording(false);
-            setInterim("");
-            if (message) toast.error(message);
-          },
-        },
-        transcribePiece,
-      );
-      dictationRef.current = dictation;
-      setRecording(true);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't start listening.");
-    }
+    void dictation.toggle();
   }
 
-  function importText(file: File | undefined) {
-    if (!file) return;
+  function talk() {
+    if (!call) {
+      askToSignIn("Sign in to talk with Partner.");
+      return;
+    }
+    call.start(null);
+  }
+
+  function importText(file: File) {
     void file
       .text()
       .then((content) => {
@@ -553,32 +492,13 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                 </div>
               </div>
             )}
-            <div
-              className={`${note === null ? "mt-5" : ""} rounded-[26px] border border-border bg-card shadow-[0_6px_24px_color-mix(in_oklch,var(--foreground)_6%,transparent)] transition-colors focus-within:border-ring`}
-            >
-              <textarea
-                ref={noteRef}
-                rows={2}
+            <div className={note === null ? "mt-5" : ""}>
+              <Composer
+                textareaRef={noteRef}
                 value={text}
-                onChange={(event) => {
-                  setText(event.currentTarget.value);
-                  // Typing over words still being heard keeps the typed version.
-                  if (interim) {
-                    setInterim("");
-                    dictationRef.current?.reset();
-                  }
-                }}
-                onKeyDown={(event) => {
-                  const send =
-                    event.key === "Enter" &&
-                    (event.metaKey ||
-                      event.ctrlKey ||
-                      ((answering || (mode === "ask" && note === null)) && !event.shiftKey));
-                  if (send && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    if (!busy && !transcribing && !(recording && !live) && text.trim()) submit();
-                  }
-                }}
+                onChange={dictation.type}
+                onSubmit={submit}
+                enterSends={answering || (mode === "ask" && note === null)}
                 placeholder={
                   answering
                     ? "Answer here, or tap the mic and say it…"
@@ -588,49 +508,24 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                         ? "Ask about a note, your priorities, or today…"
                         : "Paste or type your notes…"
                 }
-                aria-label={
+                label={
                   answering
                     ? "Your answer"
                     : mode === "ask" && note === null
                       ? "Your question"
                       : "Meeting notes"
                 }
-                className="block max-h-[46dvh] w-full resize-none overflow-y-auto bg-transparent px-5 pb-1 pt-4 text-base leading-7 outline-hidden placeholder:text-muted-foreground"
-              />
-              <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1">
-                <label
-                  title="Add a text file"
-                  className="grid size-11 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-within:ring-2 focus-within:ring-ring"
-                >
-                  <Paperclip className="size-5" />
-                  <span className="sr-only">Import text</span>
-                  <input
-                    type="file"
-                    accept=".txt,.md,.text"
-                    className="sr-only"
-                    onChange={(event) => {
-                      importText(event.currentTarget.files?.[0]);
-                      event.currentTarget.value = "";
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void toggleRecording();
-                  }}
-                  disabled={transcribing && !recording}
-                  aria-label={recording ? "Finish recording" : "Speak"}
-                  title={recording ? "Finish recording" : "Speak your note"}
-                  className={`grid size-11 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${recording ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
-                >
-                  {recording ? <Stop className="size-5" /> : <Microphone className="size-5" />}
-                </button>
-                <p
-                  role="status"
-                  className="min-w-0 flex-1 truncate px-1 text-sm text-muted-foreground"
-                >
-                  {recording
+                sendLabel={
+                  answering
+                    ? "Send answer"
+                    : mode === "ask" && note === null
+                      ? "Ask"
+                      : "Get actions"
+                }
+                canSend={!busy && !transcribing && !(recording && !live) && Boolean(text.trim())}
+                working={analyzing || asking || filling}
+                status={
+                  recording
                     ? "Listening…"
                     : transcribing
                       ? "Writing it down…"
@@ -640,35 +535,14 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                           ? "Updating the actions…"
                           : asking
                             ? "Opening your conversation…"
-                            : ""}
-                </p>
-                <button
-                  type="button"
-                  onClick={submit}
-                  disabled={busy || transcribing || (recording && !live) || !text.trim()}
-                  aria-label={
-                    answering
-                      ? "Send answer"
-                      : mode === "ask" && note === null
-                        ? "Ask"
-                        : "Get actions"
-                  }
-                  title={
-                    answering
-                      ? "Send answer"
-                      : mode === "ask" && note === null
-                        ? "Ask"
-                        : "Get actions"
-                  }
-                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-200 active:scale-95 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
-                >
-                  {analyzing || asking || filling ? (
-                    <CircleNotch className="size-5 animate-spin" weight="bold" />
-                  ) : (
-                    <ArrowUp className="size-5" weight="bold" />
-                  )}
-                </button>
-              </div>
+                            : ""
+                }
+                recording={recording}
+                micDisabled={transcribing && !recording}
+                onToggleRecording={toggleRecording}
+                onImportFile={importText}
+                onTalk={talk}
+              />
             </div>
             {note === null && (
               <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">

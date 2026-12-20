@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/features/app/app-shell";
+import { VoiceCallProvider } from "@/features/assistant/voice-call";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -13,8 +14,10 @@ export const Route = createFileRoute("/_authenticated")({
     return { userId: user.id };
   },
   component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <VoiceCallProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </VoiceCallProvider>
   ),
 });

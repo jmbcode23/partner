@@ -11,10 +11,11 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 
+import { liveVoiceDev } from "./live-vite-plugin";
 import { apiContractPlugin } from "./scripts/api-contract";
 
 export default defineConfig({
-  vite: { plugins: [workflowsPlugin(), apiContractPlugin()] },
+  vite: { plugins: [workflowsPlugin(), apiContractPlugin(), liveVoiceDev()] },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

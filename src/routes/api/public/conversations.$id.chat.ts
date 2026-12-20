@@ -10,6 +10,7 @@ import {
 import { z } from "zod/v4";
 
 import type { Database } from "@/integrations/supabase/types";
+import { loadSavedContext } from "@/features/assistant/saved-context.server";
 import { ApiAuthError, authenticateApiRequest } from "@/lib/api-auth.server";
 
 const Input = z.object({
@@ -83,38 +84,9 @@ export const Route = createFileRoute("/api/public/conversations/$id/chat")({
             if (titleError)
               console.error("[assistant] Could not update conversation title", titleError);
           }
-          const [{ data: notes, error: notesError }, { data: actions, error: actionsError }] =
-            await Promise.all([
-              supabase
-                .from("notes")
-                .select("title, summary, raw_text, created_at")
-                .order("created_at", { ascending: false })
-                .limit(25),
-              supabase
-                .from("action_items")
-                .select("title, detail, owner, due_at, duration_days, priority, status")
-                .order("due_at", { ascending: true })
-                .limit(60),
-            ]);
-          if (notesError || actionsError)
+          const context = await loadSavedContext(supabase);
+          if (context === null)
             return jsonError(500, "Couldn't load your notes and actions for this answer.");
-          const context = JSON.stringify({
-            recentNotes: (notes ?? []).map((note) => ({
-              title: note.title,
-              summary: note.summary,
-              text: note.raw_text.slice(0, 1200),
-              createdAt: note.created_at,
-            })),
-            actionItems: (actions ?? []).map((action) => ({
-              title: action.title,
-              detail: action.detail,
-              owner: action.owner,
-              dueAt: action.due_at,
-              durationDays: action.duration_days,
-              priority: action.priority,
-              status: action.status,
-            })),
-          });
           const stream = await streamResponse({
             model: "openai/gpt-6.1-sol",
             reasoning: { effort: "low" },

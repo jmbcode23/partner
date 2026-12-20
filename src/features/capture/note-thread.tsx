@@ -21,7 +21,8 @@ export function formatDue(dueAt: string): string {
   });
 }
 
-function Said({ children }: { children: string }) {
+/** What the person sent, shown the way a conversation shows it. */
+export function Said({ children }: { children: string }) {
   return (
     <div className="ml-auto max-h-[40dvh] max-w-[88%] overflow-y-auto whitespace-pre-wrap rounded-3xl bg-secondary px-5 py-3.5 text-[15px] leading-7 animate-in fade-in slide-in-from-bottom-2 duration-400 motion-reduce:animate-none">
       {children}

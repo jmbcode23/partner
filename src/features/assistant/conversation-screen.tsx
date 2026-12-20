@@ -2,29 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChatCircleDots as MessageCircleQuestion } from "@phosphor-icons/react";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import {
-  Conversation,
-  ConversationContent,
-  ConversationEmptyState,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
-import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import {
-  PromptInput,
-  PromptInputFooter,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  type PromptInputMessage,
-} from "@/components/ai-elements/prompt-input";
+import { MessageResponse } from "@/components/ai-elements/message";
+import { Composer } from "@/features/app/composer";
 import {
   conversationQueryOptions,
   messagesQueryOptions,
   type ConversationRecord,
   type MessageRecord,
 } from "@/features/app/queries";
+import { Said } from "@/features/capture/note-thread";
+import { useDictation } from "@/features/capture/use-dictation";
 import { takeFirstQuestion } from "./first-question";
+import { useVoiceCall } from "./voice-call";
 
 type StoredMessage = MessageRecord;
 type ConversationInfo = ConversationRecord;
@@ -37,18 +27,52 @@ type ChatStatus = "ready" | "submitted" | "streaming" | "error";
 
 export function ConversationScreen({ threadId }: { threadId: string }) {
   const queryClient = useQueryClient();
-  const { data: conversation } = useSuspenseQuery(conversationQueryOptions(threadId));
+  useSuspenseQuery(conversationQueryOptions(threadId));
   const { data: messageResult } = useSuspenseQuery(messagesQueryOptions(threadId));
   const [messages, setMessages] = useState<StoredMessage[]>(messageResult.messages);
-  const [input, setInput] = useState("");
+  const dictation = useDictation();
+  const { text: input, setText: setInput, recording, live, transcribing } = dictation;
+  const call = useVoiceCall();
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [streamError, setStreamError] = useState("");
-  const surfaceRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const answering = status === "submitted" || status === "streaming";
+  const empty = messages.length === 0 && status === "ready";
+
+  // Answers saved while talking with Partner join the ones already on screen.
+  useEffect(() => {
+    setMessages((current) => {
+      const known = new Set(current.map((item) => item.id));
+      const added = messageResult.messages.filter((item) => !known.has(item.id));
+      return added.length ? [...current, ...added] : current;
+    });
+  }, [messageResult.messages]);
+
+  // A saved conversation opens at its end, and the newest words stay in view as they arrive,
+  // unless the person has scrolled up to read something earlier.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread) return;
+    let follow = true;
+    const onScroll = () => {
+      const end = endRef.current?.getBoundingClientRect().bottom ?? 0;
+      follow = end - window.innerHeight < 160;
+    };
+    const observer = new ResizeObserver(() => {
+      if (follow) endRef.current?.scrollIntoView({ block: "end" });
+    });
+    observer.observe(thread);
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("scroll", onScroll, { capture: true });
+    };
+  }, [empty]);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      surfaceRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
-    );
+    const frame = requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [threadId]);
 
@@ -59,13 +83,14 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per conversation
   }, [threadId]);
 
-  function sendMessage(message: PromptInputMessage) {
-    return sendText(message.text);
+  function submit() {
+    dictation.settle();
+    void sendText(input);
   }
 
   async function sendText(raw: string) {
     const text = raw.trim();
-    if (!text || status === "submitted" || status === "streaming") return;
+    if (!text || answering) return;
     setInput("");
     setStreamError("");
     setStatus("submitted");
@@ -74,9 +99,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
       ...current,
       { id: optimisticId, role: "user", content: text, createdAt: new Date().toISOString() },
     ]);
-    requestAnimationFrame(() =>
-      surfaceRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: true }));
 
     try {
       const {
@@ -199,9 +222,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           "The answer ended before it finished. Your message is saved; send another when you're ready.",
         );
       }
-      requestAnimationFrame(() =>
-        surfaceRef.current?.querySelector("textarea")?.focus({ preventScroll: true }),
-      );
+      requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: true }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something interrupted the answer.";
       setStreamError(message);
@@ -211,78 +232,67 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   }
 
   return (
-    <section ref={surfaceRef} className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col">
-      <div className="mb-4 flex min-w-0 items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-2xl">
-            {conversation?.title ?? "Conversation"}
-          </h1>
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-border/70 bg-card/60">
-        <Conversation className="flex-1">
-          <ConversationContent className="mx-auto w-full max-w-3xl gap-5 p-5 sm:p-7">
-            {messages.length === 0 ? (
-              <ConversationEmptyState
-                icon={<MessageCircleQuestion className="size-9" />}
-                title="What would help you move forward?"
-                description="Ask about an earlier note, sort today's priorities, or plan your next few hours."
-              />
+    <div
+      className={`flex flex-1 flex-col ${empty ? "justify-center pb-[10dvh] animate-in fade-in duration-500 motion-reduce:animate-none" : ""}`}
+    >
+      {empty ? (
+        <h1 className="text-balance text-center font-display text-[2rem] leading-[1.15] tracking-tight sm:text-[2.6rem]">
+          What do you want to know?
+        </h1>
+      ) : (
+        <div ref={threadRef} aria-live="polite" className="flex flex-1 flex-col gap-7 pb-6 pt-2">
+          {messages.map((message) =>
+            message.role === "user" ? (
+              <Said key={message.id}>{message.content}</Said>
             ) : (
-              messages.map((message) => (
-                <Message from={message.role} key={message.id} className="max-w-[94%]">
-                  <MessageContent
-                    className={
-                      message.role === "assistant"
-                        ? "text-[15px] leading-7"
-                        : "text-[15px] leading-6"
-                    }
-                  >
-                    {[{ type: "text" as const, text: message.content }].map((part, index) => (
-                      <MessageResponse key={`${message.id}-${index}`}>{part.text}</MessageResponse>
-                    ))}
-                  </MessageContent>
-                </Message>
-              ))
-            )}
-            {status === "submitted" && (
-              <div className="px-2 py-1">
-                <Shimmer className="text-sm text-muted-foreground">
-                  Looking through your notes…
-                </Shimmer>
-              </div>
-            )}
-          </ConversationContent>
-          <ConversationScrollButton className="min-h-11 min-w-11" />
-        </Conversation>
-        {streamError && (
-          <p role="alert" className="mx-5 mb-2 text-sm text-destructive">
-            {streamError}
-          </p>
-        )}
-        <PromptInput
-          onSubmit={(message) => sendMessage(message)}
-          className="mx-4 mb-4 mt-2 sm:mx-5"
-        >
-          <PromptInputTextarea
-            autoFocus
-            value={input}
-            onChange={(event) => setInput(event.currentTarget.value)}
-            placeholder="Ask about a note, your priorities, or today…"
-            className="min-h-[60px] max-h-40 px-4 py-3 pr-14 text-[15px] leading-6"
-          />
-          <PromptInputFooter className="justify-end px-2 pb-2">
-            <span className="mr-auto pl-2 text-[11px] text-muted-foreground">
-              Saved to this account
-            </span>
-            <PromptInputSubmit
-              status={status === "ready" ? "ready" : status}
-              disabled={!input.trim() || status === "submitted" || status === "streaming"}
-              className="min-h-11 min-w-11 rounded-[14px]"
-            />
-          </PromptInputFooter>
-        </PromptInput>
+              <article
+                key={message.id}
+                className="text-[15px] leading-7 animate-in fade-in duration-400 motion-reduce:animate-none"
+              >
+                <MessageResponse>{message.content}</MessageResponse>
+              </article>
+            ),
+          )}
+          {status === "submitted" && (
+            <Shimmer className="text-sm text-muted-foreground">Looking through your notes…</Shimmer>
+          )}
+          {streamError && (
+            <p role="alert" className="text-sm text-destructive">
+              {streamError}
+            </p>
+          )}
+        </div>
+      )}
+      <div className={empty ? "mt-5" : "sticky bottom-0 -mb-6 bg-background pb-4 pt-2"}>
+        <Composer
+          textareaRef={boxRef}
+          value={input}
+          onChange={dictation.type}
+          onSubmit={submit}
+          enterSends
+          placeholder="Ask about a note, your priorities, or today…"
+          label="Your question"
+          sendLabel="Ask"
+          canSend={!answering && !transcribing && !(recording && !live) && Boolean(input.trim())}
+          working={answering}
+          status={
+            recording
+              ? "Listening…"
+              : transcribing
+                ? "Writing it down…"
+                : answering
+                  ? "Partner is answering…"
+                  : ""
+          }
+          recording={recording}
+          micDisabled={transcribing && !recording}
+          onToggleRecording={() => {
+            void dictation.toggle();
+          }}
+          onTalk={() => call?.start(threadId)}
+        />
       </div>
-    </section>
+      <div ref={endRef} />
+    </div>
   );
 }
