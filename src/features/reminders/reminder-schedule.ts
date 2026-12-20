@@ -72,7 +72,49 @@ export function localMorning(day: string, timeZone: string): number {
   return wall - offsetMs(first, timeZone);
 }
 
-/** The next morning reminder for an action after `after`, or null when none is left. */
+/** Local hour of the second reminder on the due date. */
+export const MIDDAY_HOUR = 12;
+
+/** The instant of the midday reminder on a local calendar day. */
+export function localMidday(day: string, timeZone: string): number {
+  const wall = Date.parse(`${day}T${String(MIDDAY_HOUR).padStart(2, "0")}:00:00Z`);
+  const first = wall - offsetMs(wall, timeZone);
+  return wall - offsetMs(first, timeZone);
+}
+
+/**
+ * Every reminder time of an action, earliest first: 08:00 local on each reminder day,
+ * and 12:00 local on the due date.
+ */
+export function reminderTimes(dueAt: string, durationDays: number, timeZone: string): number[] {
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return [];
+  const dueDay = localDate(due, timeZone);
+  const times = reminderDays(dueDay, durationDays).map((day) => localMorning(day, timeZone));
+  times.push(localMidday(dueDay, timeZone));
+  return times.sort((a, b) => a - b);
+}
+
+/** The next reminder (morning or due-date midday) after `after`, or null when none is left. */
+export function nextReminderTime(
+  dueAt: string,
+  durationDays: number,
+  timeZone: string,
+  after: number,
+): number | null {
+  return reminderTimes(dueAt, durationDays, timeZone).find((at) => at > after) ?? null;
+}
+
+/** Whether an instant is the midday reminder of the action's due date. */
+export function isMiddayReminder(dueAt: string, timeZone: string, at: number): boolean {
+  const due = Date.parse(dueAt);
+  return !Number.isNaN(due) && at === localMidday(localDate(due, timeZone), timeZone);
+}
+
+/**
+ * The next morning reminder for an action after `after`, or null when none is left.
+ * Used only by the first published reminder version; new code uses `nextReminderTime`.
+ */
 export function nextReminderAt(
   dueAt: string,
   durationDays: number,

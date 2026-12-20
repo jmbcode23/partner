@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 
-import { nextReminderAt, safeTimeZone } from "./reminder-schedule";
+import { nextReminderTime, safeTimeZone } from "./reminder-schedule";
 
 export const ACTION_REMINDER_WORKFLOW = "action-reminder";
 
@@ -24,7 +24,7 @@ export async function getUserTimeZone(
   return safeTimeZone(preferences["timezone"]);
 }
 
-/** One run per action and reminder morning: the same pair never starts twice. */
+/** One run per action and reminder time: the same pair never starts twice. */
 export async function startReminderRun(actionId: string, remindAt: number): Promise<void> {
   await startRun(
     ACTION_REMINDER_WORKFLOW,
@@ -36,7 +36,7 @@ export async function startReminderRun(actionId: string, remindAt: number): Prom
 export type ReminderTarget = { id: string; dueAt: string; durationDays: number };
 
 /**
- * Starts the next morning reminder for each action still to be done.
+ * Starts the next reminder (morning, or midday on the due date) for each action still to be done.
  * Returns false when any start failed; the saved data is unaffected.
  */
 export async function scheduleReminders(
@@ -45,7 +45,7 @@ export async function scheduleReminders(
 ): Promise<boolean> {
   const now = Date.now();
   const starts = actions.flatMap((action) => {
-    const at = nextReminderAt(action.dueAt, action.durationDays, timeZone, now);
+    const at = nextReminderTime(action.dueAt, action.durationDays, timeZone, now);
     return at === null ? [] : [{ id: action.id, at }];
   });
   let ok = true;

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isReminderDay, nextReminderAt, reminderDays, reminderMessage } from "./reminder-schedule";
+import {
+  isReminderDay,
+  nextReminderAt,
+  nextReminderTime,
+  reminderDays,
+  reminderMessage,
+} from "./reminder-schedule";
 
 describe("reminder days", () => {
   it("reminds on the morning of the due date", () => {
@@ -49,5 +55,34 @@ describe("morning reminders in the user's timezone", () => {
     expect(reminderMessage(action, zone, Date.parse("2026-12-22T06:00:00Z")).title).toBe(
       "Due in 2 days",
     );
+  });
+});
+
+describe("midday reminder on the due date", () => {
+  const zone = "Africa/Johannesburg";
+  const due = "2026-12-24T15:00:00+02:00";
+
+  it("follows the 08:00 reminder with one at 12:00 local on the due date only", () => {
+    const sent: string[] = [];
+    let after = Date.parse("2026-12-20T12:00:00Z");
+    for (;;) {
+      const next = nextReminderTime(due, 2, zone, after);
+      if (next === null) break;
+      sent.push(new Date(next).toISOString());
+      after = next;
+    }
+    expect(sent).toEqual([
+      "2026-12-22T06:00:00.000Z",
+      "2026-12-23T06:00:00.000Z",
+      "2026-12-24T06:00:00.000Z",
+      "2026-12-24T10:00:00.000Z",
+    ]);
+  });
+
+  it("still has the midday reminder for an action saved after 08:00 on its due date", () => {
+    expect(nextReminderTime(due, 0.5, zone, Date.parse("2026-12-24T07:30:00Z"))).toBe(
+      Date.parse("2026-12-24T10:00:00Z"),
+    );
+    expect(nextReminderTime(due, 0.5, zone, Date.parse("2026-12-24T10:00:00Z"))).toBeNull();
   });
 });

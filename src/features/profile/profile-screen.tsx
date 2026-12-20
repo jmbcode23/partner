@@ -167,8 +167,8 @@ export function ProfileScreen() {
           <h2 className="font-display text-2xl">Due-date reminders</h2>
         </div>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-          Get a morning reminder on the due date and daily nudges during the time estimated for the
-          work.
+          Get a reminder at 8 in the morning on the due date, another at midday if the action is
+          still not done, and daily nudges during the time estimated for the work.
         </p>
         <Button
           type="button"
