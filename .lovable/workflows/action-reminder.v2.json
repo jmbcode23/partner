@@ -1,0 +1,122 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.1.0",
+  "workflowId": "action-reminder",
+  "description": "Sends one push reminder for one action to the person whose account it belongs to (8 in the morning on each reminder day, and again at midday on the due date if it is still not done), then lines up the next one.",
+  "workflowVersion": "v2",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "actionId": {
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "type": "string"
+      },
+      "remindAt": {
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "actionId",
+      "remindAt"
+    ],
+    "type": "object"
+  },
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "devices": {
+        "type": "number"
+      },
+      "outcome": {
+        "enum": [
+          "sent",
+          "skipped"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "devices"
+    ],
+    "type": "object"
+  },
+  "triggers": [],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": false,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Dynamic sleepUntil timestamps are not supported yet",
+        "unknown": {}
+      },
+      {
+        "id": "node-1",
+        "label": "Send the reminder",
+        "step": {
+          "stepId": "send-reminder",
+          "description": "Reads the action again and sends its reminder as a push notification.\n- Sends only to devices registered by the account that owns the action, never to anyone else.\n- Sends nothing when the action is done or deleted.\n- Sends nothing when the due date or time estimate changed so that this is no longer one of its reminder times.\n- Says \"Due today\" on the morning of the due date, \"Still due today\" at midday, and how many days are left before it.\n- Forgets a device whose browser no longer accepts notifications.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 2000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      },
+      {
+        "id": "node-2",
+        "label": "The action has a later reminder time left",
+        "branch": {
+          "branchId": "more-reminders",
+          "condition": "next !== null",
+          "description": "The action has a later reminder time left"
+        }
+      },
+      {
+        "id": "node-3",
+        "label": "Line up the next reminder",
+        "step": {
+          "stepId": "schedule-next-reminder",
+          "description": "Starts the next reminder. Reminders run every morning from the action's time estimate before its due date through the due date itself, plus one at midday on the due date.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 2000,
+            "hasCustomShouldRetry": false
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node-0",
+        "target": "node-1",
+        "order": {}
+      },
+      {
+        "source": "node-1",
+        "target": "node-2",
+        "order": {}
+      },
+      {
+        "source": "node-2",
+        "target": "node-3",
+        "branch": {
+          "outcome": true
+        }
+      }
+    ],
+    "diagnostics": [
+      "Dynamic sleepUntil timestamps are not supported yet"
+    ]
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
