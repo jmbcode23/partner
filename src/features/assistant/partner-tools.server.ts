@@ -61,7 +61,7 @@ export type PartnerToolResult = {
   changed: boolean;
 };
 
-type Account = { supabase: SupabaseClient<Database>; userId: string };
+type Account = { supabase: SupabaseClient<Database>; userId: string; timeZone: string };
 
 function parseArguments(raw: string): unknown {
   try {
@@ -85,20 +85,36 @@ async function createProject(account: Account, raw: unknown): Promise<PartnerToo
   }
   const { supabase, userId } = account;
   const fields = "id, name, duration_days, is_indefinite, created_at";
-  const { data: existing, error: listError } = await supabase
-    .from("projects")
-    .select(fields)
-    .limit(1000);
-  if (listError)
+  const findExisting = async () => {
+    let offset = 0;
+    for (;;) {
+      const { data, error } = await supabase
+        .from("projects")
+        .select(fields)
+        .order("id")
+        .range(offset, offset + 199);
+      if (error) throw error;
+      const same = data.find(
+        (project) => project.name.trim().toLowerCase() === input.data.name.toLowerCase(),
+      );
+      if (same || data.length === 0) return same;
+      offset += data.length;
+    }
+  };
+  let same;
+  try {
+    same = await findExisting();
+  } catch {
     return { output: { status: "failed", reason: "Projects could not be read." }, changed: false };
-  // Asking twice, or a retried request, never makes a second project with the same name.
-  const wanted = input.data.name.toLowerCase();
-  const same = existing.find((project) => project.name.trim().toLowerCase() === wanted);
+  }
   if (same) {
     return {
       output: {
         status: "already_exists",
-        project: { name: same.name, deadline: projectDeadline(same) ?? "no deadline" },
+        project: {
+          name: same.name,
+          deadline: projectDeadline(same, account.timeZone) ?? "no deadline",
+        },
       },
       changed: false,
     };
@@ -113,6 +129,24 @@ async function createProject(account: Account, raw: unknown): Promise<PartnerToo
     })
     .select(fields)
     .single();
+  if (error?.code === "23505") {
+    try {
+      const existing = await findExisting();
+      if (existing)
+        return {
+          output: {
+            status: "already_exists",
+            project: {
+              name: existing.name,
+              deadline: projectDeadline(existing, account.timeZone) ?? "no deadline",
+            },
+          },
+          changed: false,
+        };
+    } catch {
+      /* Fall through to the save failure if the row cannot be read. */
+    }
+  }
   if (error)
     return {
       output: { status: "failed", reason: "The project could not be saved." },
@@ -121,7 +155,10 @@ async function createProject(account: Account, raw: unknown): Promise<PartnerToo
   return {
     output: {
       status: "created",
-      project: { name: data.name, deadline: projectDeadline(data) ?? "no deadline" },
+      project: {
+        name: data.name,
+        deadline: projectDeadline(data, account.timeZone) ?? "no deadline",
+      },
     },
     changed: true,
   };

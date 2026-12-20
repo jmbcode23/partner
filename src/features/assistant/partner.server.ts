@@ -62,7 +62,7 @@ export async function askPartner(ask: {
     signal?.throwIfAborted();
     ask.beforeStep?.();
     // Read again each step, so an answer after a change describes what is saved now.
-    const context = await loadSavedContext(ask.supabase);
+    const context = await loadSavedContext(ask.supabase, ask.timeZone);
     if (context === null) throw new Error("The saved notes and actions could not be loaded");
     const stream = await streamResponse(
       {

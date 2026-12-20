@@ -66,6 +66,8 @@ export function liveVoiceDev(): Plugin {
     apply: "serve",
     configureServer(server) {
       const httpServer = server.httpServer;
+      // Contract-generation tooling loads Vite without a listening HTTP server.
+      if (!httpServer && server.config.server.middlewareMode) return;
       if (!httpServer) throw new Error("Live voice preview requires Vite's HTTP server");
       const sockets = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
       let disposed = false;

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 
 const Project = z.object({
   id: z.uuid(),
@@ -60,6 +60,8 @@ export const Route = createFileRoute("/api/public/projects")({
             })
             .select(projectFields)
             .single();
+          if (error?.code === "23505")
+            throw apiError(409, "A project with this name already exists.");
           if (error) throw error;
           return toProject(data);
         },

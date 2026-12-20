@@ -1,20 +1,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { localDate } from "@/features/reminders/reminder-schedule";
+
 import type { Database } from "@/integrations/supabase/types";
 
 const DAY_MS = 86_400_000;
 const priorityNames: Record<number, string> = { 1: "high", 2: "normal", 3: "low" };
 
 /** The day a project is planned to end; null when it runs with no deadline. */
-export function projectDeadline(project: {
-  created_at: string;
-  duration_days: number | null;
-  is_indefinite: boolean;
-}): string | null {
+export function projectDeadline(
+  project: {
+    created_at: string;
+    duration_days: number | null;
+    is_indefinite: boolean;
+  },
+  timeZone: string,
+): string | null {
   if (project.is_indefinite || project.duration_days === null) return null;
   const started = Date.parse(project.created_at);
   if (Number.isNaN(started)) return null;
-  return new Date(started + project.duration_days * DAY_MS).toISOString().slice(0, 10);
+  const startDay = Date.parse(`${localDate(started, timeZone)}T00:00:00Z`);
+  return new Date(startDay + project.duration_days * DAY_MS).toISOString().slice(0, 10);
 }
 
 /**
@@ -22,7 +28,10 @@ export function projectDeadline(project: {
  * answers from. Reads through the person's own access, so it only ever holds their rows.
  * Null when it can't be read.
  */
-export async function loadSavedContext(supabase: SupabaseClient<Database>): Promise<string | null> {
+export async function loadSavedContext(
+  supabase: SupabaseClient<Database>,
+  timeZone: string,
+): Promise<string | null> {
   const [projects, notes, actions] = await Promise.all([
     supabase
       .from("projects")
@@ -48,9 +57,9 @@ export async function loadSavedContext(supabase: SupabaseClient<Database>): Prom
   return JSON.stringify({
     projects: projects.data.map((project) => ({
       name: project.name,
-      deadline: projectDeadline(project) ?? "no deadline",
+      deadline: projectDeadline(project, timeZone) ?? "no deadline",
       plannedDays: project.is_indefinite ? null : project.duration_days,
-      startedOn: project.created_at.slice(0, 10),
+      startedOn: localDate(Date.parse(project.created_at), timeZone),
     })),
     actionItems: actions.data.map((action) => ({
       id: action.id,

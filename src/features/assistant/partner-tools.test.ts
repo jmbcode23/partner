@@ -19,6 +19,7 @@ function account(tables: { projects?: Row[]; action_items?: Row[] }) {
   const from = (table: string) => {
     let rows = data[table] ?? [];
     let patch: Row | undefined;
+    let error: { code: string } | null = null;
     const run = () => {
       if (patch) for (const row of rows) Object.assign(row, patch);
       return rows;
@@ -26,11 +27,28 @@ function account(tables: { projects?: Row[]; action_items?: Row[] }) {
     const query = {
       select: () => query,
       limit: () => query,
+      order: () => query,
+      range: (start: number, end: number) => {
+        rows = rows.slice(start, end + 1);
+        return query;
+      },
       eq: (column: string, value: unknown) => {
         rows = rows.filter((row) => row[column] === value);
         return query;
       },
       insert: (row: Row) => {
+        if (
+          table === "projects" &&
+          data[table]?.some(
+            (existing) =>
+              String(existing["name"]).trim().toLowerCase() ===
+              String(row["name"]).trim().toLowerCase(),
+          )
+        ) {
+          error = { code: "23505" };
+          rows = [];
+          return query;
+        }
         const saved = {
           id: `new-${data[table]?.length}`,
           created_at: "2026-12-20T10:00:00Z",
@@ -45,13 +63,16 @@ function account(tables: { projects?: Row[]; action_items?: Row[] }) {
         return query;
       },
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
-      single: async () => ({ data: run()[0] ?? null, error: null }),
+      single: async () => ({ data: run()[0] ?? null, error }),
       then: (resolve: (value: { data: Row[]; error: null }) => unknown) =>
         resolve({ data: run(), error: null }),
     };
     return query;
   };
-  return { data, account: { supabase: { from }, userId: "me" } as never };
+  return {
+    data,
+    account: { supabase: { from }, userId: "me", timeZone: "Africa/Johannesburg" } as never,
+  };
 }
 
 const action = {
@@ -114,6 +135,20 @@ describe("what Partner may change when asked", () => {
     expect(data["projects"]).toHaveLength(1);
   });
 
+  it("reports already exists when simultaneous inserts conflict", async () => {
+    const { data, account: me } = account({});
+    const results = await Promise.all(
+      ["Launch", " launch "].map((name) =>
+        runPartnerTool(me, "create_project", JSON.stringify({ name, duration_days: null })),
+      ),
+    );
+    expect(data["projects"]).toHaveLength(1);
+    expect(results.map((result) => result.output["status"]).sort()).toEqual([
+      "already_exists",
+      "created",
+    ]);
+  });
+
   it("refuses a project without a usable name or deadline", async () => {
     const { data, account: me } = account({});
     for (const input of [
@@ -169,11 +204,33 @@ describe("what Partner may change when asked", () => {
 });
 
 describe("a project's deadline", () => {
+  it("counts from the person's local day, including across daylight savings", () => {
+    expect(
+      projectDeadline(
+        { created_at: "2026-12-21T04:00:00Z", duration_days: 30, is_indefinite: false },
+        "America/Los_Angeles",
+      ),
+    ).toBe("2027-01-19");
+    expect(
+      projectDeadline(
+        { created_at: "2027-03-14T07:30:00Z", duration_days: 1, is_indefinite: false },
+        "America/Los_Angeles",
+      ),
+    ).toBe("2027-03-14");
+  });
   it("is its start plus its planned days, or none when it runs indefinitely", () => {
     const created_at = "2026-12-20T10:00:00Z";
-    expect(projectDeadline({ created_at, duration_days: 14, is_indefinite: false })).toBe(
-      "2027-01-03",
-    );
-    expect(projectDeadline({ created_at, duration_days: null, is_indefinite: true })).toBeNull();
+    expect(
+      projectDeadline(
+        { created_at, duration_days: 14, is_indefinite: false },
+        "Africa/Johannesburg",
+      ),
+    ).toBe("2027-01-03");
+    expect(
+      projectDeadline(
+        { created_at, duration_days: null, is_indefinite: true },
+        "Africa/Johannesburg",
+      ),
+    ).toBeNull();
   });
 });
