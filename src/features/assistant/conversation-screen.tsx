@@ -21,6 +21,7 @@ type ConversationInfo = ConversationRecord;
 type ChatEvent =
   | { type: "user"; message: StoredMessage }
   | { type: "delta"; text: string }
+  | { type: "changed" }
   | { type: "done"; message: StoredMessage }
   | { type: "error"; message: string };
 type ChatStatus = "ready" | "submitted" | "streaming" | "error";
@@ -175,6 +176,10 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
                 ),
               );
             }
+          } else if (event.type === "changed") {
+            // Partner created a project or ticked an action off: other screens show it at once.
+            void queryClient.invalidateQueries({ queryKey: ["projects"] });
+            void queryClient.invalidateQueries({ queryKey: ["actions"] });
           } else if (event.type === "done") {
             finished = true;
             setMessages((current) => {
@@ -254,7 +259,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             ),
           )}
           {status === "submitted" && (
-            <Shimmer className="text-sm text-muted-foreground">Looking through your notes…</Shimmer>
+            <Shimmer className="text-sm text-muted-foreground">Working on it…</Shimmer>
           )}
           {streamError && (
             <p role="alert" className="text-sm text-destructive">

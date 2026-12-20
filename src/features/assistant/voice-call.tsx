@@ -106,6 +106,9 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           });
           return exchange.conversationId;
         });
+      } else if (event.type === "app.data.changed") {
+        void queryClient.invalidateQueries({ queryKey: ["projects"] });
+        void queryClient.invalidateQueries({ queryKey: ["actions"] });
       } else if (event.type === "app.exchange.error" || event.type === "app.greeting.error") {
         if (event.error?.message) toast.error(event.error.message);
       }
