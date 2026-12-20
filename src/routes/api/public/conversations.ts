@@ -21,8 +21,10 @@ export const Route = createFileRoute("/api/public/conversations")({
         handler: async ({ supabase }) => {
           const { data, error } = await supabase
             .from("conversation_threads")
-            .select(fields)
+            // Only conversations the person actually sent something in.
+            .select(`${fields}, conversation_messages!inner(id)`)
             .order("updated_at", { ascending: false })
+            .limit(1, { referencedTable: "conversation_messages" })
             .limit(100);
           if (error) throw error;
           return {

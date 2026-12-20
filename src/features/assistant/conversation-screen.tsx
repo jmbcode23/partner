@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChatCircleDots as MessageCircleQuestion } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import { ChatCircleDots as MessageCircleQuestion } from "@phosphor-icons/react";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import {
   Conversation,
@@ -26,6 +24,7 @@ import {
   type ConversationRecord,
   type MessageRecord,
 } from "@/features/app/queries";
+import { takeFirstQuestion } from "./first-question";
 
 type StoredMessage = MessageRecord;
 type ConversationInfo = ConversationRecord;
@@ -53,8 +52,19 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     return () => cancelAnimationFrame(frame);
   }, [threadId]);
 
-  async function sendMessage(message: PromptInputMessage) {
-    const text = message.text.trim();
+  // A question typed on the note screen starts this conversation.
+  useEffect(() => {
+    const first = takeFirstQuestion(threadId);
+    if (first) void sendText(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per conversation
+  }, [threadId]);
+
+  function sendMessage(message: PromptInputMessage) {
+    return sendText(message.text);
+  }
+
+  async function sendText(raw: string) {
+    const text = raw.trim();
     if (!text || status === "submitted" || status === "streaming") return;
     setInput("");
     setStreamError("");
@@ -118,6 +128,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           const event = JSON.parse(dataLine.slice(5).trim()) as ChatEvent;
           if (event.type === "user") {
             savedUserMessage = event.message;
+            void queryClient.invalidateQueries({ queryKey: ["conversations"] });
             setMessages((current) =>
               current.map((item) => (item.id === optimisticId ? event.message : item)),
             );
@@ -202,17 +213,6 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   return (
     <section ref={surfaceRef} className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col">
       <div className="mb-4 flex min-w-0 items-center gap-3">
-        <Button
-          asChild
-          type="button"
-          variant="ghost"
-          aria-label="Back to conversations"
-          className="min-h-11 min-w-11 rounded-full"
-        >
-          <Link to="/assistant">
-            <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-2xl">
             {conversation?.title ?? "Conversation"}

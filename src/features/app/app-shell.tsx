@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  ChatsCircle,
   CheckCircle,
   FolderSimple,
   IconContext,
@@ -69,7 +68,8 @@ function ShellSidebar({ guest }: { guest: boolean }) {
     ...conversationsQueryOptions(),
     enabled: !guest,
   });
-  const recent = conversationResult?.conversations.slice(0, 8) ?? [];
+  const conversations = conversationResult?.conversations ?? [];
+  const recent = conversations.slice(0, 8);
   const name = profile?.displayName.trim() || "Your account";
   const closeMobile = () => setOpenMobile(false);
   const onCapture = pathname === "/" || pathname.startsWith("/capture");
@@ -134,19 +134,6 @@ function ShellSidebar({ guest }: { guest: boolean }) {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === "/assistant" || pathname === "/assistant/"}
-                tooltip="Ask Partner"
-                className={itemClass}
-              >
-                <Link to="/assistant" onClick={closeMobile}>
-                  <ChatsCircle />
-                  <span>Ask Partner</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         {recent.length > 0 && (
@@ -172,6 +159,19 @@ function ShellSidebar({ guest }: { guest: boolean }) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              {conversations.length > recent.length && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === "/assistant" || pathname === "/assistant/"}
+                    className="h-11 text-[15px] text-muted-foreground md:h-8 md:text-sm"
+                  >
+                    <Link to="/assistant" onClick={closeMobile}>
+                      <span>See all</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarGroup>
         )}

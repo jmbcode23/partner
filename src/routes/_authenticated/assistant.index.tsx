@@ -10,12 +10,12 @@ export const Route = createFileRoute("/_authenticated/assistant/")({
   notFoundComponent: RouteNotFound,
   head: () => ({
     meta: [
-      { title: "Ask Partner · Your conversations" },
+      { title: "Your conversations · Partner" },
       {
         name: "description",
         content: "Ask questions about past notes, set priorities, and plan your day.",
       },
-      { property: "og:title", content: "Ask Partner · Your conversations" },
+      { property: "og:title", content: "Your conversations · Partner" },
       {
         property: "og:description",
         content: "Ask questions about past notes, set priorities, and plan your day.",

@@ -10,7 +10,7 @@ Built by Jonathan Milolo Beya as a mini project for a Junior Developer applicati
 - **Never saves a half-defined action.** Every action needs an owner, a due date and a time estimate. When the note does not give one, Partner asks for it before saving instead of inventing it.
 - **Keeps you organised.** One action list across all notes, filtered by All, Past due, Due and Done, grouped by project. Past-due work is marked in red.
 - **Projects.** A project has a name and a planned length in days, or runs indefinitely.
-- **Ask Partner.** Separate saved conversations that answer questions about past notes, plan your day and set priorities.
+- **Ask Partner.** From New chat, separate saved conversations (kept only once a question is sent) that answer questions about past notes, plan your day and set priorities.
 - **Installable.** A PWA that can be added to the Home Screen on Android and on iPhone (iOS 16.4 or later for push notifications).
 
 ## Sample notes

@@ -24,6 +24,7 @@ import { appApi } from "@/features/app/api";
 import { NEW_NOTE_EVENT, ShellTop } from "@/features/app/app-shell";
 import { projectsQueryOptions } from "@/features/app/queries";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { conversationTitle, holdFirstQuestion } from "@/features/assistant/first-question";
 import { getMissingActionFields } from "./action-fields";
 import { clearNoteDraft, keepNoteDraft, readNoteDraft } from "./draft";
 
@@ -88,6 +89,8 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   const [summary, setSummary] = useState("");
   const [actions, setActions] = useState<DraftAction[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [mode, setMode] = useState<"note" | "ask">("note");
+  const [asking, setAsking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -192,6 +195,35 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     } finally {
       setAnalyzing(false);
     }
+  }
+
+  // Nothing is saved until the question is sent: the conversation starts with it.
+  async function askPartner() {
+    if (guest) {
+      askToSignIn("Sign in to ask Partner.");
+      return;
+    }
+    const question = text.trim();
+    if (!question) return;
+    setAsking(true);
+    try {
+      const created = await appApi<{ id: string }>("/api/public/conversations", "POST", {
+        title: conversationTitle(question),
+      });
+      holdFirstQuestion(created.id, question);
+      setText("");
+      await navigate({ to: "/assistant/$threadId", params: { threadId: created.id } });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't send that. Your question is still here.",
+      );
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  function submit() {
+    void (mode === "ask" ? askPartner() : analyzeNote());
   }
 
   async function saveNote() {
@@ -328,7 +360,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
 
   return (
     <>
-      {!guest && canWrite && (
+      {!guest && canWrite && mode === "note" && (
         <ShellTop>
           <div className="flex min-w-0 items-center gap-2">
             <Label htmlFor="capture-project" className="shrink-0 text-sm text-muted-foreground">
@@ -355,7 +387,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
 
       <div className="flex flex-1 flex-col justify-center pb-[10dvh] animate-in fade-in duration-500 motion-reduce:animate-none">
         <h1 className="text-balance text-center font-display text-[2rem] leading-[1.15] tracking-tight sm:text-[2.6rem]">
-          What came out of the meeting?
+          {mode === "ask" ? "What do you want to know?" : "What came out of the meeting?"}
         </h1>
 
         {!canWrite ? (
@@ -369,20 +401,49 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
           </div>
         ) : (
           <>
-            <div className="mt-7 rounded-[26px] border border-border bg-card shadow-[0_6px_24px_color-mix(in_oklch,var(--foreground)_6%,transparent)] transition-colors focus-within:border-ring">
+            <div className="mt-5 flex justify-center">
+              <div
+                role="group"
+                aria-label="What Partner should do"
+                className="inline-flex rounded-full bg-secondary p-1"
+              >
+                {(["note", "ask"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={mode === option}
+                    onClick={() => {
+                      setMode(option);
+                      noteRef.current?.focus();
+                    }}
+                    className={`h-11 rounded-full px-4 text-sm font-medium transition-colors md:h-9 ${mode === option ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {option === "note" ? "Notes to actions" : "Ask a question"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5 rounded-[26px] border border-border bg-card shadow-[0_6px_24px_color-mix(in_oklch,var(--foreground)_6%,transparent)] transition-colors focus-within:border-ring">
               <textarea
                 ref={noteRef}
                 rows={2}
                 value={text}
                 onChange={(event) => setText(event.currentTarget.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                  const send =
+                    event.key === "Enter" &&
+                    (event.metaKey || event.ctrlKey || (mode === "ask" && !event.shiftKey));
+                  if (send && !event.nativeEvent.isComposing) {
                     event.preventDefault();
-                    void analyzeNote();
+                    if (!asking && !analyzing) submit();
                   }
                 }}
-                placeholder="Paste or type your notes…"
-                aria-label="Meeting notes"
+                placeholder={
+                  mode === "ask"
+                    ? "Ask about a note, your priorities, or today…"
+                    : "Paste or type your notes…"
+                }
+                aria-label={mode === "ask" ? "Your question" : "Meeting notes"}
                 className="block max-h-[46dvh] w-full resize-none overflow-y-auto bg-transparent px-5 pb-1 pt-4 text-base leading-7 outline-hidden placeholder:text-muted-foreground"
               />
               <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1">
@@ -424,19 +485,19 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                       ? "Writing it down…"
                       : analyzing
                         ? "Reading your note…"
-                        : ""}
+                        : asking
+                          ? "Opening your conversation…"
+                          : ""}
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    void analyzeNote();
-                  }}
-                  disabled={analyzing || transcribing || !text.trim()}
-                  aria-label="Get actions"
-                  title="Get actions"
+                  onClick={submit}
+                  disabled={analyzing || asking || transcribing || !text.trim()}
+                  aria-label={mode === "ask" ? "Ask" : "Get actions"}
+                  title={mode === "ask" ? "Ask" : "Get actions"}
                   className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-200 active:scale-95 disabled:bg-secondary disabled:text-muted-foreground"
                 >
-                  {analyzing ? (
+                  {analyzing || asking ? (
                     <CircleNotch className="size-5 animate-spin" weight="bold" />
                   ) : (
                     <ArrowUp className="size-5" weight="bold" />
@@ -445,7 +506,9 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
               </div>
             </div>
             <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
-              Partner pulls out the actions and asks for any missing owner, due date or estimate.
+              {mode === "ask"
+                ? "Partner answers from your saved notes and actions."
+                : "Partner pulls out the actions and asks for any missing owner, due date or estimate."}
             </p>
           </>
         )}
