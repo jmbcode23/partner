@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMissingActionFields } from "./action-fields";
+import { detailQuestion, getMissingActionFields } from "./action-fields";
 
 describe("required action details", () => {
   it("requires an owner", () => {
@@ -24,5 +24,16 @@ describe("required action details", () => {
     expect(
       getMissingActionFields({ owner: "Maya", dueAt: "2026-12-22T09:00", durationDays: "2" }),
     ).toEqual([]);
+  });
+
+  it("asks for each missing detail as a question", () => {
+    expect(detailQuestion(["owner"])).toBe("Who owns it?");
+    expect(detailQuestion(["dueAt", "durationDays"])).toBe(
+      "When is it due, and how much time does it need?",
+    );
+    expect(detailQuestion(["owner", "dueAt", "durationDays"])).toBe(
+      "Who owns it, when is it due, and how much time does it need?",
+    );
+    expect(detailQuestion([])).toBe("");
   });
 });

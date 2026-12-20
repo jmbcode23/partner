@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
+import { isTimeNeeded, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 
 const Note = z.object({
@@ -16,7 +17,7 @@ const ActionDraft = z.object({
   detail: z.string().max(1000),
   owner: z.string().trim().min(1).max(120),
   dueAt: z.iso.datetime({ offset: true }),
-  durationDays: z.number().positive().max(365),
+  durationDays: z.number().positive().max(365).refine(isTimeNeeded, TIME_NEEDED_RULE),
   priority: z.number().int().min(1).max(3),
   sourceExcerpt: z.string().max(500),
 });

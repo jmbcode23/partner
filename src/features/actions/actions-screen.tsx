@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { appApi } from "@/features/app/api";
+import { timeNeededFor, timeNeededLabel, toTimeNeeded } from "./time-needed";
 import {
   actionsQueryOptions,
   projectsQueryOptions,
@@ -104,8 +105,14 @@ export function ActionsScreen() {
     const form = new FormData(event.currentTarget);
     const owner = String(form.get("owner") ?? "").trim();
     const dueAt = String(form.get("dueAt") ?? "");
-    const durationDays = Number(form.get("durationDays"));
-    if (!owner || !dueAt || durationDays <= 0) {
+    const entered = Number(form.get("durationDays"));
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+    // Half a day or whole days; anything due today needs half a day.
+    const durationDays = timeNeededFor(entered, dueAt.slice(0, 10), today) ?? 0;
+    if (!owner || !dueAt || !(entered > 0)) {
       toast.error("Add an owner, due date, and time estimate.");
       return;
     }
@@ -259,8 +266,8 @@ export function ActionsScreen() {
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">{action.detail}</p>
                   )}
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {project?.name ?? "Project"} · {action.owner} · {action.durationDays}{" "}
-                    {action.durationDays === 1 ? "day" : "days"}
+                    {project?.name ?? "Project"} · {action.owner} ·{" "}
+                    {timeNeededLabel(action.durationDays)}
                   </p>
                   {action.sourceExcerpt && (
                     <p className="mt-2 max-w-2xl border-l-2 border-border pl-3 text-xs italic leading-5 text-muted-foreground">
@@ -349,12 +356,15 @@ export function ActionsScreen() {
                   id="edit-duration"
                   name="durationDays"
                   type="number"
-                  min="0.25"
-                  step="0.25"
-                  defaultValue={editing.durationDays}
+                  min="0.5"
+                  step="0.5"
+                  defaultValue={toTimeNeeded(editing.durationDays)}
                   className="mt-1 h-11 rounded-control"
                   required
                 />
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  0.5 for half a day, otherwise whole days. Anything due today counts as 0.5.
+                </p>
               </div>
               <DrawerFooter className="flex-row px-0">
                 <Button

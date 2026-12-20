@@ -119,6 +119,35 @@ export function deleteProject(input: DeleteProjectInput): Promise<DeleteProjectO
   return api.delete<DeleteProjectOutput>(`/api/public/projects/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"deleted":{"enum":[true]}}}) as DeleteProjectOutput);
 }
 
+export interface FillActionDetailsInput {
+  reply: string;
+  localToday: string;
+  timeZone: string;
+  /**
+   * @minItems 1
+   * @maxItems 40
+   */
+  actions: {
+    title: string;
+    owner: string | null;
+    dueAt: string | null;
+    durationDays: number | null;
+  }[];
+}
+export interface FillActionDetailsOutput {
+  updates: {
+    index: number;
+    owner: string | null;
+    dueAt: string | null;
+    durationDays: number | null;
+  }[];
+  message: string;
+}
+/** Reads a typed or spoken answer and returns the owner, due date or time needed it gives for each action. */
+export function fillActionDetails(input: FillActionDetailsInput): Promise<FillActionDetailsOutput> {
+  return api.post<FillActionDetailsOutput>(`/api/public/action-details`, input);
+}
+
 export interface GetConversationInput {
   id: string;
 }

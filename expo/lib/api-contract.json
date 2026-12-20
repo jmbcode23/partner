@@ -362,6 +362,159 @@
       }
     },
     {
+      "name": "fillActionDetails",
+      "method": "POST",
+      "path": "/api/public/action-details",
+      "file": "src/routes/api/public/action-details.ts",
+      "summary": "Reads a typed or spoken answer and returns the owner, due date or time needed it gives for each action.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "localToday": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "actions": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "owner": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dueAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "durationDays": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 365
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "owner",
+                "dueAt",
+                "durationDays"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reply",
+          "localToday",
+          "timeZone",
+          "actions"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "owner": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dueAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "durationDays": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "index",
+                "owner",
+                "dueAt",
+                "durationDays"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "updates",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getConversation",
       "method": "GET",
       "path": "/api/public/conversations/$id",
@@ -1384,6 +1537,7 @@
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/features/actions/time-needed.ts": "sha256:773e43e3cb04fbe156169715d6dcb643109549a7049ebb724c38521669e4e735",
     "src/features/reminders/push.server.ts": "sha256:c081240c8eefda5c94f1610b909e446c461d5aad79c2a3e323239e05528ab0b4",
     "src/features/reminders/reminder-runs.server.ts": "sha256:716b5c43b2b99c5f03998456e1fc20910b771165fce2f1ff7e708ac2706fceae",
     "src/features/reminders/reminder-schedule.ts": "sha256:f0e3d1969e07060ccfc65ab856423198002777a4bbca3ff978f7ce733e5ad8e4",
@@ -1392,14 +1546,15 @@
     "src/lib/api-route.ts": "sha256:f9ab494dbc5d1688b346c8943a0ab4e673b562bdcd2f7e1dada47ba5dbd0d7c2",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/account.ts": "sha256:ea781ae973eea2dff2214616b4898a036ba2b6490bc8478b77a4fb86dc47b087",
-    "src/routes/api/public/actions.$id.ts": "sha256:bfdf9b1ce2d32f5ecda877b2430bb4ab5af92a59c4364c9eadeb526faba8298f",
+    "src/routes/api/public/action-details.ts": "sha256:1e0492b19f1ceeb60d04820395b1b3d3c2ef636f8bd4b19cad7dad4ffc802bae",
+    "src/routes/api/public/actions.$id.ts": "sha256:eea6d43ad788ef7fbcebb68712b818fbb4cd554d158759731370f3a51acf370d",
     "src/routes/api/public/actions.ts": "sha256:e4a39ba333bee7c5c16bafbc4f2ccd1acd67a48255c28397b110898fd33f412c",
-    "src/routes/api/public/analyze.ts": "sha256:b4b7a52ea9e9ca0792fc10eb497437dc3ec458dc1b85b0420e3abb5bb6a3fce0",
+    "src/routes/api/public/analyze.ts": "sha256:31b326d8f5ec3fd5d5bc1fce2742bc2c410ae407c11e6f57c029d13ef4c53447",
     "src/routes/api/public/conversations.$id.chat.ts": "sha256:083c82dc1bada3bb950b92b657d2db13ffa576ec0be74a8c222238cfae733e6f",
     "src/routes/api/public/conversations.$id.messages.ts": "sha256:e9c1f640d22a8ae009276a840223241f9d67c204ea2960ae589c5b03b16d3d14",
     "src/routes/api/public/conversations.$id.ts": "sha256:02800d8ceadc7e35a738edc9bfb57d3d00d67cafba4b6a27a4bbd15eec0453b3",
     "src/routes/api/public/conversations.ts": "sha256:26b5ad76164d59040db38ce8bb97529c874106cb03e01f0ef6afdd866cea7705",
-    "src/routes/api/public/notes.ts": "sha256:92dadc09ec92b9accf394292e34d38abe61396254bf5efc784603efc036f1600",
+    "src/routes/api/public/notes.ts": "sha256:0e84628ada6bbf321d411d6457f77e8d0bfa1a45e90b4c4e00aee60f27c8b6e6",
     "src/routes/api/public/profile.ts": "sha256:753ce73c24b451463a9c4168861cc7c52749abfd2f352f9b13089926ee8fbc85",
     "src/routes/api/public/projects.$id.ts": "sha256:e0a8f5ea0be2499780c6532aca05a88260138849919392fcafbad4a2a6ce4d60",
     "src/routes/api/public/projects.ts": "sha256:0045ff6d09594ff571cb6c4fdf9ba1fc04caebedb9dd1ed1b542129f3768dd87",

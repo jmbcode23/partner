@@ -20,6 +20,7 @@ import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant.index'
 import { Route as AuthenticatedAssistantThreadIdRouteImport } from './routes/_authenticated/assistant.$threadId'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicActionDetailsRouteImport } from './routes/api/public/action-details'
 import { Route as ApiPublicActionsRouteImport } from './routes/api/public/actions'
 import { Route as ApiPublicAnalyzeRouteImport } from './routes/api/public/analyze'
 import { Route as ApiPublicConversationsRouteImport } from './routes/api/public/conversations'
@@ -91,6 +92,11 @@ const AuthenticatedAssistantThreadIdRoute =
 const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
   id: '/api/public/account',
   path: '/api/public/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicActionDetailsRoute = ApiPublicActionDetailsRouteImport.update({
+  id: '/api/public/action-details',
+  path: '/api/public/action-details',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicActionsRoute = ApiPublicActionsRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/projects': typeof AuthenticatedProjectsRoute
   '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/action-details': typeof ApiPublicActionDetailsRoute
   '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
   '/api/public/analyze': typeof ApiPublicAnalyzeRoute
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthenticatedProjectsRoute
   '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/action-details': typeof ApiPublicActionDetailsRoute
   '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
   '/api/public/analyze': typeof ApiPublicAnalyzeRoute
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/action-details': typeof ApiPublicActionDetailsRoute
   '/api/public/actions': typeof ApiPublicActionsRouteWithChildren
   '/api/public/analyze': typeof ApiPublicAnalyzeRoute
   '/api/public/conversations': typeof ApiPublicConversationsRouteWithChildren
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/assistant/$threadId'
     | '/api/public/account'
+    | '/api/public/action-details'
     | '/api/public/actions'
     | '/api/public/analyze'
     | '/api/public/conversations'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/assistant/$threadId'
     | '/api/public/account'
+    | '/api/public/action-details'
     | '/api/public/actions'
     | '/api/public/analyze'
     | '/api/public/conversations'
@@ -333,6 +344,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects'
     | '/_authenticated/assistant/$threadId'
     | '/api/public/account'
+    | '/api/public/action-details'
     | '/api/public/actions'
     | '/api/public/analyze'
     | '/api/public/conversations'
@@ -358,6 +370,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicActionDetailsRoute: typeof ApiPublicActionDetailsRoute
   ApiPublicActionsRoute: typeof ApiPublicActionsRouteWithChildren
   ApiPublicAnalyzeRoute: typeof ApiPublicAnalyzeRoute
   ApiPublicConversationsRoute: typeof ApiPublicConversationsRouteWithChildren
@@ -448,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/account'
       fullPath: '/api/public/account'
       preLoaderRoute: typeof ApiPublicAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/action-details': {
+      id: '/api/public/action-details'
+      path: '/api/public/action-details'
+      fullPath: '/api/public/action-details'
+      preLoaderRoute: typeof ApiPublicActionDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/actions': {
@@ -645,6 +665,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicActionDetailsRoute: ApiPublicActionDetailsRoute,
   ApiPublicActionsRoute: ApiPublicActionsRouteWithChildren,
   ApiPublicAnalyzeRoute: ApiPublicAnalyzeRoute,
   ApiPublicConversationsRoute: ApiPublicConversationsRouteWithChildren,

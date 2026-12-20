@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
+import { isTimeNeeded, TIME_NEEDED_RULE } from "@/features/actions/time-needed";
 import { apiError, apiHandlers, apiPatch, withoutUndefined } from "@/lib/api-route";
 
 const Action = z.object({
@@ -29,7 +30,12 @@ export const Route = createFileRoute("/api/public/actions/$id")({
           status: z.enum(["due", "done"]).optional(),
           owner: z.string().trim().min(1).max(120).optional(),
           dueAt: z.iso.datetime({ offset: true }).optional(),
-          durationDays: z.number().positive().max(365).optional(),
+          durationDays: z
+            .number()
+            .positive()
+            .max(365)
+            .refine(isTimeNeeded, TIME_NEEDED_RULE)
+            .optional(),
         }),
         output: Action,
         handler: async ({ input, userId, supabase }) => {
