@@ -1398,7 +1398,7 @@
     "src/routes/api/public/conversations.$id.chat.ts": "sha256:083c82dc1bada3bb950b92b657d2db13ffa576ec0be74a8c222238cfae733e6f",
     "src/routes/api/public/conversations.$id.messages.ts": "sha256:e9c1f640d22a8ae009276a840223241f9d67c204ea2960ae589c5b03b16d3d14",
     "src/routes/api/public/conversations.$id.ts": "sha256:02800d8ceadc7e35a738edc9bfb57d3d00d67cafba4b6a27a4bbd15eec0453b3",
-    "src/routes/api/public/conversations.ts": "sha256:193de38f5706df1d5cbc234a385ea2d5578c60a3374bfc5a5e4ffadacbcbbd2b",
+    "src/routes/api/public/conversations.ts": "sha256:26b5ad76164d59040db38ce8bb97529c874106cb03e01f0ef6afdd866cea7705",
     "src/routes/api/public/notes.ts": "sha256:92dadc09ec92b9accf394292e34d38abe61396254bf5efc784603efc036f1600",
     "src/routes/api/public/profile.ts": "sha256:753ce73c24b451463a9c4168861cc7c52749abfd2f352f9b13089926ee8fbc85",
     "src/routes/api/public/projects.$id.ts": "sha256:e0a8f5ea0be2499780c6532aca05a88260138849919392fcafbad4a2a6ce4d60",
