@@ -18,6 +18,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { conversationTitle, holdFirstQuestion } from "@/features/assistant/first-question";
 import { timeNeededFor, timeNeededLabel } from "@/features/actions/time-needed";
 import { getMissingActionFields, type DraftAction, type Priority } from "./action-fields";
+import { joinSpoken, startDictation, type Dictation } from "./dictation";
 import { clearNoteDraft, keepNoteDraft, readNoteDraft } from "./draft";
 import { formatDue, NoteThread, type Exchange, type SavedNote } from "./note-thread";
 
@@ -76,6 +77,20 @@ function withTimeRule(action: DraftAction): DraftAction {
 function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+/** Writes down one piece of a recording. */
+async function transcribePiece(audio: Blob, rawMimeType: string): Promise<string> {
+  const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].includes(rawMimeType)
+    ? rawMimeType
+    : "audio/webm";
+  const bytes = new Uint8Array(await audio.arrayBuffer());
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const result = await appApi<{ text: string }>("/api/public/transcribe", "POST", {
+    audioBase64: btoa(binary),
+    mimeType,
+  });
+  return result.text;
+}
 function priorityNumber(priority: Priority): number {
   return priority === "high" ? 1 : priority === "normal" ? 2 : 3;
 }
@@ -89,7 +104,10 @@ export function CaptureScreen() {
 export function CaptureView({ projects, guest = false }: { projects: Project[]; guest?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [text, setText] = useState("");
+  const [typed, setText] = useState("");
+  // Words being heard right now, shown in the box before they settle.
+  const [interim, setInterim] = useState("");
+  const text = joinSpoken(typed, interim);
   const [projectId, setProjectId] = useState("");
   // The note as it was sent; while it is set, the answer shows above the box.
   const [note, setNote] = useState<string | null>(null);
@@ -102,12 +120,13 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   const [mode, setMode] = useState<"note" | "ask">("note");
   const [asking, setAsking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
+  const [pendingPieces, setPendingPieces] = useState(0);
+  const transcribing = pendingPieces > 0;
   const [saving, setSaving] = useState(false);
   const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
-  const streamRef = useRef<MediaStream | null>(null);
+  // True while words stream into the box as they are spoken.
+  const [live, setLive] = useState(false);
+  const dictationRef = useRef<Dictation | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const boxTopRef = useRef<number | null>(null);
@@ -160,6 +179,15 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
     });
   }, [note, analyzing, exchanges, saved]);
 
+  function endListening(how: "stop" | "cancel") {
+    dictationRef.current?.[how]();
+    dictationRef.current = null;
+    setRecording(false);
+    setInterim("");
+  }
+  // Leaving the screen switches the microphone off.
+  useEffect(() => () => dictationRef.current?.cancel(), []);
+
   function rememberBoxPosition() {
     boxTopRef.current = boxRef.current?.getBoundingClientRect().top ?? null;
   }
@@ -175,6 +203,10 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   // "New chat" in the sidebar starts an empty note.
   useEffect(() => {
     function startOver() {
+      dictationRef.current?.cancel();
+      dictationRef.current = null;
+      setRecording(false);
+      setInterim("");
       rememberBoxPosition();
       clearAnswer();
       setText("");
@@ -339,6 +371,11 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
   }
 
   function submit() {
+    // Sending ends the listening; what was heard so far goes with it.
+    if (recording) {
+      setText(text);
+      endListening("cancel");
+    }
     if (answering) void answerDetails();
     else if (mode === "ask" && note === null) void askPartner();
     else void analyzeNote();
@@ -390,68 +427,30 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
       return;
     }
     if (recording) {
-      recorderRef.current?.stop();
-      setRecording(false);
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      toast.error(
-        "Voice recording isn't available in this browser. You can paste a transcript instead.",
-      );
+      endListening("stop");
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const preferred = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(
-        (type) => MediaRecorder.isTypeSupported(type),
+      setLive(false);
+      const dictation = await startDictation(
+        {
+          onInterim: setInterim,
+          onFinal: (words) => setText((current) => joinSpoken(current, words)),
+          onMode: setLive,
+          onPending: setPendingPieces,
+          onEnd: (message) => {
+            dictationRef.current = null;
+            setRecording(false);
+            setInterim("");
+            if (message) toast.error(message);
+          },
+        },
+        transcribePiece,
       );
-      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType });
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        void transcribe(blob, recorder.mimeType.split(";")[0] ?? "audio/webm");
-      };
-      recorder.start();
+      dictationRef.current = dictation;
       setRecording(true);
-    } catch {
-      toast.error("Microphone access was blocked. You can still paste notes or a transcript.");
-    }
-  }
-
-  async function transcribe(blob: Blob, rawMimeType: string) {
-    if (blob.size < 1024) {
-      toast.error("That recording was too short. Try again with a longer note.");
-      return;
-    }
-    if (blob.size > 675_000) {
-      toast.error("That recording is too long to transcribe in one go. Try a shorter take.");
-      return;
-    }
-    const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].includes(rawMimeType)
-      ? rawMimeType
-      : "audio/webm";
-    setTranscribing(true);
-    try {
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      const result = await appApi<{ text: string }>("/api/public/transcribe", "POST", {
-        audioBase64: btoa(binary),
-        mimeType,
-      });
-      setText((current) => (current ? `${current}\n\n${result.text}` : result.text));
-      toast.success("Here’s what I heard. Send it when it looks right.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't transcribe that recording.");
-    } finally {
-      setTranscribing(false);
+      toast.error(error instanceof Error ? error.message : "Couldn't start listening.");
     }
   }
 
@@ -561,7 +560,14 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                 ref={noteRef}
                 rows={2}
                 value={text}
-                onChange={(event) => setText(event.currentTarget.value)}
+                onChange={(event) => {
+                  setText(event.currentTarget.value);
+                  // Typing over words still being heard keeps the typed version.
+                  if (interim) {
+                    setInterim("");
+                    dictationRef.current?.reset();
+                  }
+                }}
                 onKeyDown={(event) => {
                   const send =
                     event.key === "Enter" &&
@@ -570,7 +576,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                       ((answering || (mode === "ask" && note === null)) && !event.shiftKey));
                   if (send && !event.nativeEvent.isComposing) {
                     event.preventDefault();
-                    if (!busy && text.trim()) submit();
+                    if (!busy && !transcribing && !(recording && !live) && text.trim()) submit();
                   }
                 }}
                 placeholder={
@@ -613,10 +619,10 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                   onClick={() => {
                     void toggleRecording();
                   }}
-                  disabled={transcribing}
+                  disabled={transcribing && !recording}
                   aria-label={recording ? "Finish recording" : "Speak"}
                   title={recording ? "Finish recording" : "Speak your note"}
-                  className={`grid size-11 place-items-center rounded-full transition-colors disabled:opacity-50 ${recording ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+                  className={`grid size-11 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${recording ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
                 >
                   {recording ? <Stop className="size-5" /> : <Microphone className="size-5" />}
                 </button>
@@ -639,7 +645,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                 <button
                   type="button"
                   onClick={submit}
-                  disabled={busy || transcribing || !text.trim()}
+                  disabled={busy || transcribing || (recording && !live) || !text.trim()}
                   aria-label={
                     answering
                       ? "Send answer"
@@ -654,7 +660,7 @@ export function CaptureView({ projects, guest = false }: { projects: Project[]; 
                         ? "Ask"
                         : "Get actions"
                   }
-                  className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-200 active:scale-95 disabled:bg-secondary disabled:text-muted-foreground"
+                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-200 active:scale-95 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
                 >
                   {analyzing || asking || filling ? (
                     <CircleNotch className="size-5 animate-spin" weight="bold" />
