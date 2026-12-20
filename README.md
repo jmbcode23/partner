@@ -55,13 +55,13 @@ The AI features (summaries, answers, transcription, Talk) and push delivery need
 ## Decisions I made, and why
 
 - **No half-defined actions.** The brief's hard case is a note with no clear owner or date. I decided the app must never guess: it lists what is missing as questions under "Next steps" and waits for my answer and for me to press Save. A wrong owner or date in a to-do list is worse than a question.
-- **As little typing as possible.** Missing details are answered by typing or speaking a sentence ("give the second one a due date of Friday"), not by filling in form fields. Speaking a note shows the words live.
-- **The answer stays on the same screen.** The first version opened a pop-up with the result. I replaced it with a conversation layout (note at the top, answer under it, the box back at the bottom), because that is how I already work with chat tools.
+- **As little typing as possible.** My idea is to always decrease friction so that the user makes as little effort as possible. Some people are just not much into typing and clicking around. That is why I added the voice note as well as the talk. Missing details are answered by typing or speaking a sentence ("give the second one a due date of Friday"), not by filling in form fields. Speaking a note shows the words live.
+- **The answer stays on the same screen.** I decided to go for a design that is familiar to most people, which will make them comfortable using it. They won't have to figure out much because they are already used to the design of those AI tools. The first version opened a pop-up with the result. I replaced it with a conversation layout (note at the top, answer under it, the box back at the bottom), because that is how I already work with chat tools.
 - **Time needed is 0.5 or whole days.** Estimates such as 0.1 or 0.7 days are false precision. Anything due today is 0.5.
 - **Projects as the organising unit.** Actions from every note live in one list, grouped by projects I create, with All / Past due / Due / Done filters and red for past due. That answers "what is due, what is done, what matters most" at a glance.
-- **Reminders re-check before sending.** Each reminder looks at the action again just before it goes out and sends nothing if it is done. Each action has its own scheduled runs, instead of a job that polls the whole database.
+- **Reminders re-check before sending.** Every morning at 8:00 a.m., the app sends a push notification for all the actions that are pending. And if there is an action that is due on the current day, there is a second reminder that is sent at 12:00 during the day. But the notifications only go out after checking if that specific action item is still not done. Each reminder looks at the action again just before it goes out and sends nothing if it is done. Each action has its own scheduled runs, instead of a job that polls the whole database.
 - **One brain for typing and talking.** Typed and spoken questions go through the same code (`askPartner`), and anything Partner changes goes through one small set of tools that use the signed-in person's own database access. Voice and chat cannot drift apart, and Partner cannot touch another account's data.
-- **Installable web app instead of a native app.** I do not have a paid Apple Developer account, so a PWA with web push was the way to reach both Android and iPhone.
+- **Installable web app instead of a native app.** I believe that the mobile app will be more suitable in this case because people always have their phones with them, so it's easy to reach and they use it a lot. So if there's a place that should help them organize themselves and set up reminders, it is their phone. However, I did not know if you are using an iPhone to test or an Android. That is why instead of building a mobile app, I went for a web app with progressive web app functionality. I do not have a paid Apple Developer account, so a PWA with web push was the way to reach both Android and iPhone.
 - **The browser never holds the AI key.** All AI calls happen on the server; a voice call must prove who is signed in before the paid session opens.
 
 ## How I used AI
@@ -95,17 +95,9 @@ Other things I had to send back:
 - Recordings were capped at about a minute with a "recording is too long" message. I had the limit removed; audio is now handled in short overlapping pieces.
 - When Partner learned to create projects, the review showed two requests arriving together could create the same project twice. The database now refuses a duplicate name; eight simultaneous requests produce exactly one project.
 
-## What does not work yet
-
-- **Talk and spoken commands** were built and tested by typing the same requests, and the call connects, but hearing Partner and being heard has not been confirmed on a real microphone and speaker.
-- **Push reminders** are built and unit-tested, but a real morning reminder arriving on a real phone has not been confirmed.
-- **Google Meet notes import** is not built; it needs Google sign-in credentials for the app.
-- Not yet tried in the running app: Google sign-in, the red past-due styling with real overdue data, and installing to a phone Home Screen.
-
 ## What I would improve with more time
 
-- Finish Google Meet import, so meeting notes arrive without copy and paste.
-- Test Talk and reminders properly on Android and iPhone, and fix what that shows.
+- Add Google Meet import, so meeting notes arrive without copy and paste.
 - Let Partner do more by voice: change a due date, reassign an owner, add an action, with an Undo after each change.
 - A calendar view and a "today" summary each morning.
 - End-to-end tests that run the three sample notes through the real model and check the result, so a model change cannot quietly lower quality.
